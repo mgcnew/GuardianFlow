@@ -7,11 +7,10 @@ import { useLogger } from '../../hooks/useLogger';
 import { useToast } from '../../contexts/ToastContext';
 
 interface InventoryRequestModalProps {
-    isOpen: boolean;
     onClose: () => void;
 }
 
-export function InventoryRequestModal({ isOpen, onClose }: InventoryRequestModalProps) {
+export function InventoryRequestModal({ onClose }: InventoryRequestModalProps) {
     const { profile } = useAuth();
     const { logAction } = useLogger();
     const { toast } = useToast();
@@ -25,8 +24,6 @@ export function InventoryRequestModal({ isOpen, onClose }: InventoryRequestModal
         priority: 'medium',
         notes: '',
     });
-
-    if (!isOpen) return null;
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();

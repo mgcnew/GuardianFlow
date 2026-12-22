@@ -4,17 +4,18 @@ import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLogger } from '../../hooks/useLogger';
+import { useToast } from '../../contexts/ToastContext';
 import type { InventoryItem } from '../../types/models';
 
 interface InventoryItemModalProps {
-    isOpen: boolean;
     onClose: () => void;
     item?: InventoryItem | null; // If editing
 }
 
-export function InventoryItemModal({ isOpen, onClose, item }: InventoryItemModalProps) {
+export function InventoryItemModal({ onClose, item }: InventoryItemModalProps) {
     const { profile } = useAuth();
     const { logAction } = useLogger();
+    const { toast } = useToast();
     const queryClient = useQueryClient();
     const [loading, setLoading] = useState(false);
 
@@ -25,8 +26,6 @@ export function InventoryItemModal({ isOpen, onClose, item }: InventoryItemModal
         unit: item?.unit || 'un',
         quantity: item?.quantity || 0,
     });
-
-    if (!isOpen) return null;
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -39,14 +38,16 @@ export function InventoryItemModal({ isOpen, onClose, item }: InventoryItemModal
             };
 
             if (item?.id) {
-                await supabase.from('inventory_items').update(payload).eq('id', item.id);
+                const { error } = await supabase.from('inventory_items').update(payload).eq('id', item.id);
+                if (error) throw error;
                 logAction('UPDATE', 'inventory_item', item.id, {
                     name: formData.name,
                     category: formData.category
                 });
             } else {
                 const { data, error } = await supabase.from('inventory_items').insert([payload]).select().single();
-                if (!error && data) {
+                if (error) throw error;
+                if (data) {
                     logAction('CREATE', 'inventory_item', data.id, {
                         name: formData.name,
                         category: formData.category
@@ -58,6 +59,7 @@ export function InventoryItemModal({ isOpen, onClose, item }: InventoryItemModal
             onClose();
         } catch (error) {
             console.error('Error saving item:', error);
+            toast('Erro ao salvar item.', 'error');
         } finally {
             setLoading(false);
         }

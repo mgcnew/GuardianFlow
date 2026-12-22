@@ -190,18 +190,20 @@ export function FinancialDashboard() {
             {activeTab === 'expenses' && <ExpensesTab data={financeData} onEdit={handleEditTransaction} />}
             {activeTab === 'campaigns' && <CampaignsTab data={financeData} onNew={handleNewCampaign} onEdit={handleEditCampaign} />}
 
-            {/* Modals */}
-            <TransactionModal
-                isOpen={isTransactionModalOpen}
-                onClose={() => setIsTransactionModalOpen(false)}
-                transaction={selectedTransaction}
-                type={transactionType}
-            />
-            <CampaignModal
-                isOpen={isCampaignModalOpen}
-                onClose={() => setIsCampaignModalOpen(false)}
-                campaign={selectedCampaign}
-            />
+            {/* Modals: montados só quando abertos, para o formulário iniciar com os dados do registro */}
+            {isTransactionModalOpen && (
+                <TransactionModal
+                    onClose={() => setIsTransactionModalOpen(false)}
+                    transaction={selectedTransaction}
+                    type={transactionType}
+                />
+            )}
+            {isCampaignModalOpen && (
+                <CampaignModal
+                    onClose={() => setIsCampaignModalOpen(false)}
+                    campaign={selectedCampaign}
+                />
+            )}
         </div>
     );
 }

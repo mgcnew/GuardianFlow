@@ -206,22 +206,25 @@ export function InventoryPage() {
             {activeTab === 'movements' && <MovementsTab data={dashboardData} />}
             {activeTab === 'requests' && <RequestsTab data={dashboardData} onResolve={(id, status) => resolveRequestMutation.mutate({ id, status })} />}
 
-            {/* Modals */}
-            <InventoryItemModal
-                isOpen={isItemModalOpen}
-                onClose={() => { setIsItemModalOpen(false); setSelectedItem(null); }}
-                item={selectedItem}
-            />
-            <InventoryMovementModal
-                isOpen={isMovementModalOpen}
-                onClose={() => setIsMovementModalOpen(false)}
-                items={dashboardData.items}
-                type={movementType}
-            />
-            <InventoryRequestModal
-                isOpen={isRequestModalOpen}
-                onClose={() => setIsRequestModalOpen(false)}
-            />
+            {/* Modals: montados só quando abertos, para o formulário iniciar com os dados do registro */}
+            {isItemModalOpen && (
+                <InventoryItemModal
+                    onClose={() => { setIsItemModalOpen(false); setSelectedItem(null); }}
+                    item={selectedItem}
+                />
+            )}
+            {isMovementModalOpen && (
+                <InventoryMovementModal
+                    onClose={() => setIsMovementModalOpen(false)}
+                    items={dashboardData.items}
+                    type={movementType}
+                />
+            )}
+            {isRequestModalOpen && (
+                <InventoryRequestModal
+                    onClose={() => setIsRequestModalOpen(false)}
+                />
+            )}
         </div>
     );
 }
