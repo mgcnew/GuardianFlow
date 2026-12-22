@@ -6,6 +6,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useLogger } from '../../hooks/useLogger';
 import { useToast } from '../../contexts/ToastContext';
 import type { FinancialCampaign } from '../../types/models';
+import { localDate } from '../../lib/date';
 
 interface CampaignModalProps {
     onClose: () => void;
@@ -23,7 +24,7 @@ export function CampaignModal({ onClose, campaign }: CampaignModalProps) {
         title: campaign?.title || '',
         description: campaign?.description || '',
         goal_amount: campaign?.goal_amount || '',
-        start_date: campaign?.start_date || new Date().toISOString().split('T')[0],
+        start_date: campaign?.start_date || localDate(),
         end_date: campaign?.end_date || '',
         status: campaign?.status || 'active',
     });

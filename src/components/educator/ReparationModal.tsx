@@ -7,6 +7,9 @@ import { useLogger } from '../../hooks/useLogger';
 import clsx from 'clsx';
 import { useOnChange } from '../../hooks/useOnChange';
 import type { ChildSummary } from '../../types/models';
+import { addDays } from 'date-fns';
+import { useToast } from '../../contexts/ToastContext';
+import { localDateTime } from '../../lib/date';
 
 interface ReparationModalProps {
     isOpen: boolean;
@@ -25,6 +28,7 @@ const REPARATION_TYPES = [
 export function ReparationModal({ isOpen, onClose, onSuccess }: ReparationModalProps) {
     const { user, profile } = useAuth();
     const { logAction } = useLogger();
+    const { toast } = useToast();
     const queryClient = useQueryClient();
     const [isSuccess, setIsSuccess] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
@@ -33,12 +37,8 @@ export function ReparationModal({ isOpen, onClose, onSuccess }: ReparationModalP
     const [formData, setFormData] = useState({
         type: 'tv_restriction',
         reason: '',
-        startTime: new Date().toISOString().slice(0, 16),
-        endTime: (() => {
-            const tomorrow = new Date();
-            tomorrow.setDate(tomorrow.getDate() + 1);
-            return tomorrow.toISOString().slice(0, 16);
-        })(),
+        startTime: localDateTime(),
+        endTime: localDateTime(addDays(new Date(), 1)),
         notes: '',
     });
 
@@ -50,10 +50,8 @@ export function ReparationModal({ isOpen, onClose, onSuccess }: ReparationModalP
             setFormData({
                 type: 'tv_restriction',
                 reason: '',
-                startTime: new Date().toISOString().slice(0, 16),
-                endTime: (() => {
-                    const t = new Date(); t.setDate(t.getDate() + 1); return t.toISOString().slice(0, 16);
-                })(),
+                startTime: localDateTime(),
+                endTime: localDateTime(addDays(new Date(), 1)),
                 notes: '',
             });
         }
@@ -73,6 +71,7 @@ export function ReparationModal({ isOpen, onClose, onSuccess }: ReparationModalP
     ) || [];
 
     const saveMutation = useMutation({
+        networkMode: 'always', // sem internet, falha na hora em vez de esperar em silêncio
         mutationFn: async () => {
             if (!selectedChild || !user || !profile?.organization_id) throw new Error('Unauthorized');
 
@@ -96,6 +95,10 @@ export function ReparationModal({ isOpen, onClose, onSuccess }: ReparationModalP
                 type: formData.type,
                 reason: formData.reason.substring(0, 50) + '...'
             });
+        },
+        onError: (error) => {
+            console.error('Erro ao salvar reparação:', error);
+            toast('A reparação não foi salva. Verifique a conexão e tente de novo.', 'error');
         },
         onSuccess: () => {
             setIsSuccess(true);

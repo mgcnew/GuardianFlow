@@ -7,6 +7,8 @@ import clsx from 'clsx';
 import { useQueryClient, useMutation, useQuery } from '@tanstack/react-query';
 import { useOnChange } from '../../hooks/useOnChange';
 import { buildShiftReport, describeEscapeNotification, type EscapeNotification, type ShiftReportData } from '../../lib/shiftReport';
+import { useToast } from '../../contexts/ToastContext';
+import { localDate } from '../../lib/date';
 
 interface ShiftReportFormProps {
     isOpen: boolean;
@@ -60,6 +62,7 @@ const NOTIFICATION_OPTIONS: { value: EscapeNotification; label: string }[] = [
 export function ShiftReportForm({ isOpen, onClose, onSuccess }: ShiftReportFormProps) {
     const { profile, user, organization } = useAuth();
     const { logAction } = useLogger();
+    const { toast } = useToast();
     const queryClient = useQueryClient();
     const [isSuccess, setIsSuccess] = useState(false);
     const [activeTab, setActiveTab] = useState<'write' | 'canvas'>('write');
@@ -107,6 +110,7 @@ export function ShiftReportForm({ isOpen, onClose, onSuccess }: ShiftReportFormP
     }) : '';
 
     const saveMutation = useMutation({
+        networkMode: 'always', // sem internet, falha na hora em vez de esperar em silêncio
         mutationFn: async () => {
             if (!user || !profile?.organization_id) throw new Error('Unauthorized');
 
@@ -122,7 +126,7 @@ export function ShiftReportForm({ isOpen, onClose, onSuccess }: ShiftReportFormP
                     formData.hasMaintenance && `Manutenção: ${formData.maintenanceDetail}`,
                 ].filter(Boolean).join(' | '),
                 staff_present: formData.staff_present,
-                report_date: new Date().toISOString().split('T')[0],
+                report_date: localDate(),
                 metadata: {
                     formal_content: formalReport,
                     toggles: {
@@ -143,8 +147,12 @@ export function ShiftReportForm({ isOpen, onClose, onSuccess }: ShiftReportFormP
 
             logAction('CREATE', 'shift_report', undefined, {
                 shift: formData.shift,
-                report_date: new Date().toISOString().split('T')[0]
+                report_date: localDate()
             });
+        },
+        onError: (error) => {
+            console.error('Erro ao salvar relatório de turno:', error);
+            toast('O relatório não foi salvo. Verifique a conexão e tente de novo.', 'error');
         },
         onSuccess: () => {
             setIsSuccess(true);

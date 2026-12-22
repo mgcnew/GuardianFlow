@@ -7,6 +7,7 @@ import { useLogger } from '../../hooks/useLogger';
 import { useToast } from '../../contexts/ToastContext';
 import clsx from 'clsx';
 import type { FinancialTransaction } from '../../types/models';
+import { localDate } from '../../lib/date';
 
 interface TransactionModalProps {
     onClose: () => void;
@@ -26,7 +27,7 @@ export function TransactionModal({ onClose, transaction, type = 'expense' }: Tra
         description: transaction?.description || '',
         amount: transaction?.amount || '',
         category: transaction?.category || (type === 'income' ? 'Doação' : 'Despesas Operacionais'),
-        date: transaction?.date || new Date().toISOString().split('T')[0],
+        date: transaction?.date || localDate(),
         status: transaction?.status || 'paid',
         payment_method: transaction?.payment_method || 'PIX',
     });

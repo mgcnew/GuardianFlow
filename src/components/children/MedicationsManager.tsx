@@ -6,6 +6,7 @@ import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import clsx from 'clsx';
 import { useLogger } from '../../hooks/useLogger';
+import { localDate } from '../../lib/date';
 
 interface Medication {
     id: string;
@@ -41,7 +42,7 @@ export function MedicationsManager({ childId }: MedicationsManagerProps) {
         dosage: '',
         frequency: '',
         frequency_interval: '' as string | number,
-        start_date: new Date().toISOString().split('T')[0],
+        start_date: localDate(),
         end_date: '',
         instructions: '',
         prescribed_by: '',
@@ -185,7 +186,7 @@ export function MedicationsManager({ childId }: MedicationsManagerProps) {
             dosage: '',
             frequency: '',
             frequency_interval: '',
-            start_date: new Date().toISOString().split('T')[0],
+            start_date: localDate(),
             end_date: '',
             instructions: '',
             prescribed_by: '',
