@@ -171,7 +171,7 @@ export const PIADocument = forwardRef<HTMLDivElement, PIADocumentProps>(({ child
 
             {/* Pagination Footer */}
             <div className="absolute bottom-4 left-0 w-full text-center text-[10px] text-gray-400 border-t pt-2">
-                Documento gerado pelo sistema Guardian Flow - {currentDate} - Página 1/1
+                Documento gerado pelo sistema Guardião Amigo - {currentDate} - Página 1/1
             </div>
         </div>
     );

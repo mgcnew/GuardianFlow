@@ -22,7 +22,7 @@ export function TrialExpiredScreen() {
 
                 <p className="text-sm text-text-secondary dark:text-gray-400 mb-8 leading-relaxed">
                     Seu acesso de demonstração expirou em <span className="font-bold text-red-500">{expirationDate}</span>.
-                    Esperamos que tenha gostado da experiência com o <span className="font-bold text-primary">GuardianFlow</span>!
+                    Esperamos que tenha gostado da experiência com o <span className="font-bold text-primary">Guardião Amigo</span>!
                 </p>
 
                 <div className="space-y-3">
@@ -46,7 +46,7 @@ export function TrialExpiredScreen() {
                 </div>
 
                 <p className="mt-8 text-[10px] text-text-secondary dark:text-gray-500 uppercase tracking-widest font-bold opacity-50">
-                    GuardianFlow &copy; 2026 - Gestão Acolhedora
+                    Guardião Amigo &copy; 2026 - Gestão Acolhedora
                 </p>
             </div>
         </div>

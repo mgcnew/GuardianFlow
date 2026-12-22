@@ -43,7 +43,7 @@ function ToggleRow({ label, icon, active, onChange }: { label: string, icon: str
 }
 
 export function ShiftReportForm({ isOpen, onClose, onSuccess }: ShiftReportFormProps) {
-    const { profile, user } = useAuth();
+    const { profile, user, organization } = useAuth();
     const { logAction } = useLogger();
     const queryClient = useQueryClient();
     const [isGenerating, setIsGenerating] = useState(false);
@@ -117,7 +117,7 @@ export function ShiftReportForm({ isOpen, onClose, onSuccess }: ShiftReportFormP
             const dateStr = format(new Date(), "dd 'de' MMMM 'de' yyyy", { locale: ptBR });
 
             let text = `RELATÓRIO TÉCNICO DE TRANSIÇÃO DE TURNO\n`;
-            text += `INSTITUIÇÃO: GuardianFlow Shelter System\n`;
+            text += `INSTITUIÇÃO: ${organization?.name || 'Não informada'}\n`;
             text += `DATA: ${dateStr} | PERÍODO: ${shiftLabel?.toUpperCase()}\n`;
             text += `EQUIPE RESPONSÁVEL: ${formData.staff_present || 'Técnicos de Plantão'}\n\n`;
 
