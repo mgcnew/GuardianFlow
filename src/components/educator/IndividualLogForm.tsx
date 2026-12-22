@@ -8,6 +8,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useLogger } from '../../hooks/useLogger';
 import { useOnChange } from '../../hooks/useOnChange';
 import type { Child } from '../../types/models';
+import { useToast } from '../../contexts/ToastContext';
 
 interface IndividualLogFormProps {
     isOpen: boolean;
@@ -47,6 +48,7 @@ const severityLevels = [
 export function IndividualLogForm({ isOpen, onClose, onSuccess }: IndividualLogFormProps) {
     const { user, profile } = useAuth();
     const { logAction } = useLogger();
+    const { toast } = useToast();
     const queryClient = useQueryClient();
     const [residents, setResidents] = useState<Child[]>([]);
     const [searchQuery, setSearchQuery] = useState('');
@@ -95,8 +97,9 @@ export function IndividualLogForm({ isOpen, onClose, onSuccess }: IndividualLogF
     };
 
     const saveMutation = useMutation({
+        networkMode: 'always', // sem internet, falha na hora em vez de esperar em silêncio
         mutationFn: async () => {
-            if (!selectedResident || !user || !profile?.organization_id) return;
+            if (!selectedResident || !user || !profile?.organization_id) throw new Error('Unauthorized');
 
             const { error } = await supabase.from('logs').insert({
                 organization_id: profile.organization_id,
@@ -125,6 +128,10 @@ export function IndividualLogForm({ isOpen, onClose, onSuccess }: IndividualLogF
                     link: '/dashboard/logbook',
                 });
             }
+        },
+        onError: (error) => {
+            console.error('Erro ao salvar ocorrência:', error);
+            toast('A ocorrência não foi salva. Verifique a conexão e tente de novo.', 'error');
         },
         onSuccess: () => {
             setIsSuccess(true);

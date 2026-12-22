@@ -8,11 +8,12 @@ import { IndividualLogForm } from '../components/educator/IndividualLogForm';
 import { ReparationModal } from '../components/educator/ReparationModal';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { localDate, localDayRange } from '../lib/date';
 
 export function EducatorLogbook() {
     const { user } = useAuth();
     const queryClient = useQueryClient();
-    const [viewDate, setViewDate] = useState(new Date().toISOString().split('T')[0]);
+    const [viewDate, setViewDate] = useState(localDate());
     const [activeModal, setActiveModal] = useState<'individual' | 'shift' | 'reparation' | null>(null);
     const [showActionMenu, setShowActionMenu] = useState(false);
     const actionMenuRef = useRef<HTMLDivElement>(null);
@@ -35,6 +36,8 @@ export function EducatorLogbook() {
         queryFn: async () => {
             if (!user) return { items: [], stats: { logs: 0, reports: 0 } };
 
+            const day = localDayRange(viewDate);
+
             // Fetch Logs
             const { data: logs, error: logsError } = await supabase
                 .from('logs')
@@ -47,8 +50,8 @@ export function EducatorLogbook() {
                     children (full_name, photo_url),
                     profiles (full_name)
                 `)
-                .gte('created_at', `${viewDate}T00:00:00`)
-                .lte('created_at', `${viewDate}T23:59:59`);
+                .gte('created_at', day.start)
+                .lt('created_at', day.end);
 
             if (logsError) throw logsError;
 
@@ -82,8 +85,8 @@ export function EducatorLogbook() {
                     children (full_name),
                     profiles (full_name)
                 `)
-                .gte('created_at', `${viewDate}T00:00:00`)
-                .lte('created_at', `${viewDate}T23:59:59`);
+                .gte('created_at', day.start)
+                .lt('created_at', day.end);
 
             if (reparationsError) {
                 console.error('Erro ao buscar reparações:', reparationsError);

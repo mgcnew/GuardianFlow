@@ -9,6 +9,7 @@ import { createNotification } from '../../lib/notifications';
 import { useLogger } from '../../hooks/useLogger';
 import { useToast } from '../../contexts/ToastContext';
 import { getErrorMessage } from '../../lib/errors';
+import { localDate } from '../../lib/date';
 
 interface AddChildModalProps {
     isOpen: boolean;
@@ -79,7 +80,7 @@ export function AddChildModal({ isOpen, onClose }: AddChildModalProps) {
         referred_by: '',
 
         // ── Institutional ──
-        admission_date: new Date().toISOString().split('T')[0],
+        admission_date: localDate(),
         status: 'active',
         unit: '',
         judicial_process: '',
@@ -263,7 +264,7 @@ export function AddChildModal({ isOpen, onClose }: AddChildModalProps) {
         setFormData({
             full_name: '', date_of_birth: '', gender: '', ethnicity: '',
             origin_type: '', origin_name: '', origin_reason: '', origin_city: '', referred_by: '',
-            admission_date: new Date().toISOString().split('T')[0], status: 'active', unit: '',
+            admission_date: localDate(), status: 'active', unit: '',
             judicial_process: '', reason_for_admission: '', legal_status: '',
             mother_name: '', father_name: '', nis: '', cpf: '', rg: '',
             health_info: '', allergies: '', medications: '', blood_type: '', sus_card: '',
