@@ -43,7 +43,7 @@ export function DemoRequest() {
                     </div>
                     <h2 className="text-3xl font-black text-text-main dark:text-white mb-4 tracking-tight">Solicitação Enviada!</h2>
                     <p className="text-text-secondary dark:text-gray-400 mb-10 leading-relaxed font-medium">
-                        Obrigado pelo interesse no <span className="text-primary font-bold">GuardianFlow</span>.
+                        Obrigado pelo interesse no <span className="text-primary font-bold">Guardião Amigo</span>.
                         Nossa equipe analisará seu contato e enviará o acesso à conta de demonstração por e-mail em breve.
                     </p>
                     <button
@@ -70,9 +70,9 @@ export function DemoRequest() {
                         <span className="font-bold uppercase tracking-widest text-xs">Voltar</span>
                     </Link>
 
-                    <h1 className="text-4xl md:text-5xl font-black mb-6 leading-tight tracking-tight uppercase">
+                    <h1 className="text-4xl md:text-5xl font-black mb-6 leading-tight md:leading-[1.2] tracking-tight uppercase">
                         Experimente o <br />
-                        <span className="text-slate-900 dark:text-gray-100 opacity-90">GuardianFlow</span>
+                        <span className="text-slate-900 dark:text-gray-100 opacity-90">Guardião Amigo</span>
                     </h1>
 
                     <p className="text-lg md:text-xl text-white/90 mb-12 leading-relaxed font-medium">

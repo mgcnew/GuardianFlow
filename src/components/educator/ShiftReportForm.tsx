@@ -5,9 +5,8 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useLogger } from '../../hooks/useLogger';
 import clsx from 'clsx';
 import { useQueryClient, useMutation, useQuery } from '@tanstack/react-query';
-import { format } from 'date-fns';
-import { ptBR } from 'date-fns/locale';
 import { useOnChange } from '../../hooks/useOnChange';
+import { buildShiftReport, describeEscapeNotification, type EscapeNotification, type ShiftReportData } from '../../lib/shiftReport';
 
 interface ShiftReportFormProps {
     isOpen: boolean;
@@ -42,32 +41,30 @@ function ToggleRow({ label, icon, active, onChange }: { label: string, icon: str
     );
 }
 
+const EMPTY_FORM: ShiftReportData = {
+    shift: 'morning', summary: '', staff_present: '',
+    hasOccurrences: false, occurrencesDetail: '',
+    hasEscapes: false, escapesDetail: '',
+    escapeNotification: '', escapeNotificationDetail: '',
+    hasConflicts: false, conflictsDetail: '',
+    hasMaintenance: false, maintenanceDetail: '',
+    hasChildrenInvolved: false, involvedChildrenIds: [],
+    nextShiftNotes: '',
+};
+
+const NOTIFICATION_OPTIONS: { value: EscapeNotification; label: string }[] = [
+    { value: 'yes', label: 'Sim' },
+    { value: 'no', label: 'Não' },
+];
+
 export function ShiftReportForm({ isOpen, onClose, onSuccess }: ShiftReportFormProps) {
-    const { profile, user } = useAuth();
+    const { profile, user, organization } = useAuth();
     const { logAction } = useLogger();
     const queryClient = useQueryClient();
-    const [isGenerating, setIsGenerating] = useState(false);
     const [isSuccess, setIsSuccess] = useState(false);
     const [activeTab, setActiveTab] = useState<'write' | 'canvas'>('write');
 
-    const [formData, setFormData] = useState({
-        shift: 'morning' as 'morning' | 'afternoon' | 'night',
-        summary: '',
-        staff_present: '',
-        // Toggle-based sections
-        hasOccurrences: false,
-        occurrencesDetail: '',
-        hasEscapes: false,
-        escapesDetail: '',
-        hasConflicts: false,
-        conflictsDetail: '',
-        hasMaintenance: false,
-        maintenanceDetail: '',
-        hasChildrenInvolved: false,
-        involvedChildrenIds: [] as string[],
-    });
-
-    const [formalReport, setFormalReport] = useState('');
+    const [formData, setFormData] = useState<ShiftReportData>(EMPTY_FORM);
     const [childSearch, setChildSearch] = useState('');
 
     const { data: childrenList = [] } = useQuery({
@@ -88,15 +85,8 @@ export function ShiftReportForm({ isOpen, onClose, onSuccess }: ShiftReportFormP
 
     useOnChange([isOpen], () => {
         if (!isOpen) {
-            setFormData({
-                shift: 'morning', summary: '', staff_present: '',
-                hasOccurrences: false, occurrencesDetail: '',
-                hasEscapes: false, escapesDetail: '',
-                hasConflicts: false, conflictsDetail: '',
-                hasMaintenance: false, maintenanceDetail: '',
-                hasChildrenInvolved: false, involvedChildrenIds: [],
-            });
-            setFormalReport('');
+            setFormData(EMPTY_FORM);
+            setChildSearch('');
             setIsSuccess(false);
             setActiveTab('write');
         }
@@ -108,62 +98,13 @@ export function ShiftReportForm({ isOpen, onClose, onSuccess }: ShiftReportFormP
         { id: 'night', label: 'Noite', icon: 'dark_mode' },
     ];
 
-    const generateAIReport = () => {
-        if (!formData.summary) return;
-        setIsGenerating(true);
-
-        setTimeout(() => {
-            const shiftLabel = shiftOptions.find(o => o.id === formData.shift)?.label;
-            const dateStr = format(new Date(), "dd 'de' MMMM 'de' yyyy", { locale: ptBR });
-
-            let text = `RELATÓRIO TÉCNICO DE TRANSIÇÃO DE TURNO\n`;
-            text += `INSTITUIÇÃO: GuardianFlow Shelter System\n`;
-            text += `DATA: ${dateStr} | PERÍODO: ${shiftLabel?.toUpperCase()}\n`;
-            text += `EQUIPE RESPONSÁVEL: ${formData.staff_present || 'Técnicos de Plantão'}\n\n`;
-
-            text += `I. SÍNTESE DO PLANTÃO\n`;
-            text += `No decorrer deste período, as atividades institucionais foram conduzidas conforme o cronograma estabelecido. `;
-            text += `Resumo das atividades: "${formData.summary}".\n\n`;
-
-            if (formData.hasOccurrences || formData.hasEscapes || formData.hasConflicts || formData.hasMaintenance) {
-                text += `II. INTERCORRÊNCIAS REGISTRADAS\n`;
-
-                if (formData.hasOccurrences) {
-                    text += `• OCORRÊNCIAS GERAIS: ${formData.occurrencesDetail}\n`;
-                }
-                if (formData.hasEscapes) {
-                    text += `• EVASÃO/FUGAS: Foi registrada evasão institucional. Detalhes: ${formData.escapesDetail}. As autoridades competentes e a rede de proteção foram devidamente notificadas.\n`;
-                }
-                if (formData.hasConflicts) {
-                    text += `• CONFLITOS/BRIGAS: Registrou-se episódio de conflito interpessoal entre acolhidos. Detalhes: ${formData.conflictsDetail}. Foram aplicadas medidas de mediação e resolução pacífica de conflitos.\n`;
-                }
-                if (formData.hasMaintenance) {
-                    text += `• INFRAESTRUTURA/DANOS: Houve dano ou necessidade de reparo em: ${formData.maintenanceDetail}.\n`;
-                }
-
-                if (formData.hasChildrenInvolved && formData.involvedChildrenIds.length > 0) {
-                    const names = formData.involvedChildrenIds.map(id => childrenList.find(c => c.id === id)?.full_name).filter(Boolean).join(', ');
-                    text += `\nAcolhidos diretamente envolvidos nas intercorrências: ${names}.\n`;
-                }
-                text += `\n`;
-            } else {
-                text += `II. INTERCORRÊNCIAS\nNão houve registro de intercorrências significativas durante este plantão. Clima institucional estável.\n\n`;
-            }
-
-            text += `III. ORIENTAÇÕES PARA O PRÓXIMO TURNO\n`;
-            text += `A transição de plantão ocorre com as seguintes recomendações: Manter vigilância ativa e garantir a continuidade do plano de rotina. `;
-            if (formData.hasConflicts) text += `Atenção redobrada à dinâmica de grupo devido aos conflitos registrados. `;
-            if (formData.hasEscapes) text += `Monitoramento rigoroso dos pontos de acesso. `;
-
-            text += `\n\n__________________________________________\n`;
-            text += `${profile?.full_name || 'Educador Responsável'}\n`;
-            text += `ID Funcional: ${user?.id.substring(0, 8).toUpperCase()}`;
-
-            setFormalReport(text);
-            setIsGenerating(false);
-            setActiveTab('canvas');
-        }, 1800);
-    };
+    // Derivado do rascunho: a versão formal nunca fica diferente do que foi preenchido
+    const formalReport = formData.summary.trim() ? buildShiftReport(formData, {
+        institution: organization?.name,
+        authorName: profile?.full_name,
+        childrenNames: childrenList.filter(c => formData.involvedChildrenIds.includes(c.id)).map(c => c.full_name),
+        date: new Date(),
+    }) : '';
 
     const saveMutation = useMutation({
         mutationFn: async () => {
@@ -176,7 +117,7 @@ export function ShiftReportForm({ isOpen, onClose, onSuccess }: ShiftReportFormP
                 summary: formData.summary,
                 occurrences: [
                     formData.hasOccurrences && `Geral: ${formData.occurrencesDetail}`,
-                    formData.hasEscapes && `Evasão: ${formData.escapesDetail}`,
+                    formData.hasEscapes && `Evasão: ${formData.escapesDetail} (${describeEscapeNotification(formData)})`,
                     formData.hasConflicts && `Conflito: ${formData.conflictsDetail}`,
                     formData.hasMaintenance && `Manutenção: ${formData.maintenanceDetail}`,
                 ].filter(Boolean).join(' | '),
@@ -184,12 +125,16 @@ export function ShiftReportForm({ isOpen, onClose, onSuccess }: ShiftReportFormP
                 report_date: new Date().toISOString().split('T')[0],
                 metadata: {
                     formal_content: formalReport,
-                    is_ai_enhanced: !!formalReport,
                     toggles: {
                         escapes: formData.hasEscapes,
                         conflicts: formData.hasConflicts,
                         maintenance: formData.hasMaintenance
                     },
+                    escape_notification: formData.hasEscapes ? {
+                        notified: formData.escapeNotification || null,
+                        detail: formData.escapeNotificationDetail
+                    } : null,
+                    next_shift_notes: formData.nextShiftNotes,
                     involved_children: formData.involvedChildrenIds
                 }
             });
@@ -291,13 +236,6 @@ export function ShiftReportForm({ isOpen, onClose, onSuccess }: ShiftReportFormP
                                     value={formData.summary}
                                     onChange={(e) => setFormData({ ...formData, summary: e.target.value })}
                                 />
-                                <button
-                                    onClick={generateAIReport}
-                                    disabled={!formData.summary || isGenerating}
-                                    className="absolute bottom-4 right-4 bg-primary text-white size-10 rounded-full flex items-center justify-center hover:scale-105 active:scale-95 transition-all shadow-lg"
-                                >
-                                    {isGenerating ? <div className="size-4 border-2 border-white/20 border-t-white rounded-full animate-spin" /> : <span className="material-symbols-outlined text-lg">auto_awesome</span>}
-                                </button>
                             </div>
 
                             {/* Toggles Grid */}
@@ -323,12 +261,30 @@ export function ShiftReportForm({ isOpen, onClose, onSuccess }: ShiftReportFormP
                                             <div>
                                                 <label className="text-[8px] font-black text-rose-400 uppercase tracking-widest mb-1 block">Detalhes da Evasão</label>
                                                 <input type="text" className="w-full h-10 px-4 bg-white dark:bg-black/20 border border-rose-100 dark:border-rose-900/30 rounded-xl text-xs font-bold" placeholder="Quem? Qual horário? Providências?" value={formData.escapesDetail} onChange={e => setFormData({ ...formData, escapesDetail: e.target.value })} />
+
+                                                <fieldset className="mt-3">
+                                                    <legend className="text-xs font-bold text-text-main dark:text-white mb-2">As autoridades foram notificadas?</legend>
+                                                    <div className="flex gap-2">
+                                                        {NOTIFICATION_OPTIONS.map(option => (
+                                                            <label key={option.value} className={clsx("h-10 px-5 rounded-xl border text-xs font-bold flex items-center gap-2 cursor-pointer", formData.escapeNotification === option.value ? "bg-primary/10 border-primary text-primary" : "bg-white dark:bg-black/20 border-gray-200 dark:border-gray-800 text-text-main dark:text-white")}>
+                                                                <input type="radio" name="escape-notification" className="accent-primary" checked={formData.escapeNotification === option.value} onChange={() => setFormData({ ...formData, escapeNotification: option.value })} />
+                                                                {option.label}
+                                                            </label>
+                                                        ))}
+                                                    </div>
+                                                </fieldset>
+                                                {formData.escapeNotification === 'yes' && (
+                                                    <input type="text" aria-label="Quem foi notificado e quando" className="mt-2 w-full h-10 px-4 bg-white dark:bg-black/20 border border-rose-100 dark:border-rose-900/30 rounded-xl text-xs font-bold" placeholder="Quem foi notificado? Data e horário?" value={formData.escapeNotificationDetail} onChange={e => setFormData({ ...formData, escapeNotificationDetail: e.target.value })} />
+                                                )}
+                                                {!formData.escapeNotification && (
+                                                    <p className="mt-2 text-xs font-medium text-text-secondary dark:text-gray-400">Sem resposta, o relatório dirá "não informado".</p>
+                                                )}
                                             </div>
                                         )}
                                         {formData.hasConflicts && (
                                             <div>
                                                 <label className="text-[8px] font-black text-amber-500 uppercase tracking-widest mb-1 block">Conflitos/Brigas</label>
-                                                <input type="text" className="w-full h-10 px-4 bg-white dark:bg-black/20 border border-amber-100 dark:border-amber-900/30 rounded-xl text-xs font-bold" placeholder="Quem se envolveu? Qual o motivo?" value={formData.conflictsDetail} onChange={e => setFormData({ ...formData, conflictsDetail: e.target.value })} />
+                                                <input type="text" className="w-full h-10 px-4 bg-white dark:bg-black/20 border border-amber-100 dark:border-amber-900/30 rounded-xl text-xs font-bold" placeholder="Quem se envolveu? Qual o motivo? Providências?" value={formData.conflictsDetail} onChange={e => setFormData({ ...formData, conflictsDetail: e.target.value })} />
                                             </div>
                                         )}
                                         {formData.hasMaintenance && (
@@ -378,6 +334,17 @@ export function ShiftReportForm({ isOpen, onClose, onSuccess }: ShiftReportFormP
                                         )}
                                     </div>
                                 )}
+                            </div>
+
+                            <div>
+                                <label htmlFor="next-shift-notes" className="text-[9px] font-black text-text-secondary uppercase tracking-widest mb-2 block px-1">Orientações para o próximo turno (opcional)</label>
+                                <textarea
+                                    id="next-shift-notes"
+                                    className="w-full min-h-[80px] p-5 bg-gray-50 dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-[2rem] outline-none focus:border-primary/30 transition-all text-sm font-medium resize-none shadow-inner leading-relaxed no-scrollbar"
+                                    placeholder="O que a próxima equipe precisa saber ou fazer?"
+                                    value={formData.nextShiftNotes}
+                                    onChange={(e) => setFormData({ ...formData, nextShiftNotes: e.target.value })}
+                                />
                             </div>
                         </div>
                     ) : (
