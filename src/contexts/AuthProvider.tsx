@@ -1,8 +1,55 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { User, Session } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import { getErrorMessage } from '../lib/errors';
 import { AuthContext, type Organization, type Profile, type Role } from './AuthContext';
+
+const PROFILE_TIMEOUT_MS = 4000;
+const DETAILS_TIMEOUT_MS = 3000;
+const LOADING_TIMEOUT_MS = 6000;
+
+function readCache<T>(key: string): T | null {
+    try {
+        return JSON.parse(localStorage.getItem(key) || 'null');
+    } catch {
+        return null;
+    }
+}
+
+async function fetchProfile(userId: string): Promise<Profile> {
+    const timeout = new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error('Profile timeout')), PROFILE_TIMEOUT_MS)
+    );
+    const { data, error } = await Promise.race([
+        supabase.from('profiles').select('*').eq('id', userId).single(),
+        timeout
+    ]);
+
+    if (error) throw error;
+    if (!data) throw new Error('Profile not found');
+    return data as Profile;
+}
+
+async function fetchOrganizationDetails(organizationId: string, role: Role) {
+    const timeout = new Promise<{ data: null }>(resolve =>
+        setTimeout(() => resolve({ data: null }), DETAILS_TIMEOUT_MS)
+    );
+    const [orgResult, permResult] = await Promise.all([
+        Promise.race([
+            supabase.from('organizations').select('*').eq('id', organizationId).single(),
+            timeout
+        ]),
+        Promise.race([
+            supabase.from('role_permissions')
+                .select('module, action, enabled')
+                .eq('organization_id', organizationId)
+                .eq('role', role),
+            timeout
+        ])
+    ]);
+
+    return { organization: orgResult.data as Organization | null, permissions: permResult.data };
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
     const [user, setUser] = useState<User | null>(null);
@@ -13,212 +60,119 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const [loading, setLoading] = useState(true);
     const [sessionId, setSessionId] = useState<string | null>(null);
 
-    const fetchProfile = useCallback(async (userId: string, email?: string) => {
-        let profileFetched = false;
-        try {
-            console.log('[Auth] Fetching profile data for:', userId);
+    const userId = user?.id;
+    const userEmail = user?.email;
 
-            // Fetch profile with timeout
-            const profilePromise = supabase
-                .from('profiles')
-                .select('*')
-                .eq('id', userId)
-                .single();
+    // Este callback precisa ser síncrono: o supabase-js o aguarda segurando o lock de autenticação,
+    // e qualquer consulta esperada aqui dentro travaria até estourar o tempo limite.
+    // Os dados do usuário são buscados no efeito abaixo.
+    useEffect(() => {
+        let currentUserId: string | null = null;
 
-            const timeoutPromise = new Promise<never>((_, reject) =>
-                setTimeout(() => reject(new Error('Profile timeout')), 4000)
-            );
+        const { data: { subscription } } = supabase.auth.onAuthStateChange((event, newSession) => {
+            console.log('[Auth] Supabase Event:', event);
 
-            const result = await Promise.race([profilePromise, timeoutPromise]);
+            const nextUser = newSession?.user ?? null;
+            setSession(newSession);
+            setUser(nextUser);
 
-            if (result.error) throw result.error;
-            const profileData = result.data;
-            if (!profileData) throw new Error('Profile not found');
+            if (!nextUser) {
+                currentUserId = null;
+                setProfile(null);
+                setOrganization(null);
+                setPermissions({});
+                setSessionId(null);
+                setLoading(false);
+                return;
+            }
 
-            const currentProfile = profileData as Profile;
-            setProfile(currentProfile);
-            profileFetched = true;
+            // Eventos repetidos do mesmo usuário (ex.: renovação do token) não recarregam o perfil
+            if (nextUser.id === currentUserId) return;
+            currentUserId = nextUser.id;
 
-            // Persistent Cache for the profile
-            localStorage.setItem(`profile_${userId}`, JSON.stringify(currentProfile));
-            console.log('[Auth] Profile loaded and cached:', currentProfile.role);
+            // Carregamento otimista a partir do cache
+            setProfile(readCache<Profile>(`profile_${nextUser.id}`));
+            setPermissions(readCache<Record<string, boolean>>(`perms_${nextUser.id}`) ?? {});
+            setOrganization(null);
+            setSessionId(null);
+            setLoading(true);
+        });
 
-            // Fetch Organization and Permissions in parallel
-            if (currentProfile.organization_id) {
-                const orgPromise = supabase.from('organizations').select('*').eq('id', currentProfile.organization_id).single();
-                const permPromise = supabase.from('role_permissions')
-                    .select('module, action, enabled')
-                    .eq('organization_id', currentProfile.organization_id)
-                    .eq('role', currentProfile.role);
+        return () => subscription.unsubscribe();
+    }, []);
 
-                const [orgResult, permResult] = await Promise.all([
-                    Promise.race([orgPromise, new Promise<{ data: null }>(r => setTimeout(() => r({ data: null }), 3000))]),
-                    Promise.race([permPromise, new Promise<{ data: null }>(r => setTimeout(() => r({ data: null }), 3000))])
-                ]);
+    // Segurança: a tela de carregamento nunca fica presa
+    useEffect(() => {
+        if (!loading) return;
+        const timer = setTimeout(() => {
+            console.warn('[Auth] Loading safety timeout hit');
+            setLoading(false);
+        }, LOADING_TIMEOUT_MS);
+        return () => clearTimeout(timer);
+    }, [loading]);
 
-                if (orgResult?.data) setOrganization(orgResult.data);
+    useEffect(() => {
+        if (!userId) return;
+        let active = true;
 
-                if (permResult?.data) {
-                    const permMap: Record<string, boolean> = {};
-                    permResult.data.forEach((p) => {
-                        permMap[`${p.module}:${p.action}`] = p.enabled;
-                    });
-                    setPermissions(permMap);
-                    localStorage.setItem(`perms_${userId}`, JSON.stringify(permMap));
-                    console.log('[Auth] All data loaded successfully');
+        const loadUserData = async () => {
+            let organizationId: string | null = null;
+
+            try {
+                const currentProfile = await fetchProfile(userId);
+                if (!active) return;
+
+                organizationId = currentProfile.organization_id;
+                setProfile(currentProfile);
+                localStorage.setItem(`profile_${userId}`, JSON.stringify(currentProfile));
+
+                if (organizationId) {
+                    const details = await fetchOrganizationDetails(organizationId, currentProfile.role);
+                    if (!active) return;
+
+                    if (details.organization) setOrganization(details.organization);
+                    if (details.permissions) {
+                        const permMap: Record<string, boolean> = {};
+                        details.permissions.forEach(p => {
+                            permMap[`${p.module}:${p.action}`] = p.enabled;
+                        });
+                        setPermissions(permMap);
+                        localStorage.setItem(`perms_${userId}`, JSON.stringify(permMap));
+                    }
                 }
-            }
-        } catch (error) {
-            console.error('[Auth] Data fetch failed:', getErrorMessage(error));
+            } catch (error) {
+                if (!active) return;
+                console.error('[Auth] Data fetch failed:', getErrorMessage(error));
 
-            // Try cache fallback for permissions
-            const cachedPerms = localStorage.getItem(`perms_${userId}`);
-            if (cachedPerms) {
-                try {
-                    setPermissions(JSON.parse(cachedPerms));
-                    console.log('[Auth] Loaded permissions from cache fallback');
-                } catch { /* ignore */ }
-            }
-
-            // DO NOT use fallback if we already have a profile or a cached one
-            const cachedProfile = localStorage.getItem(`profile_${userId}`);
-            if (!profileFetched && !cachedProfile) {
-                console.log('[Auth] Using default fallback profile (No cache found)');
-                setProfile({
+                // Sem resposta do servidor: mantém o perfil do cache ou usa um perfil mínimo
+                const cachedProfile = readCache<Profile>(`profile_${userId}`);
+                organizationId = cachedProfile?.organization_id ?? null;
+                setProfile(cachedProfile ?? {
                     id: userId,
-                    full_name: email?.split('@')[0] || 'Usuário',
+                    full_name: userEmail?.split('@')[0] || 'Usuário',
                     role: 'operational',
                     organization_id: null,
                     created_at: new Date().toISOString()
                 } as Profile);
-            } else if (cachedProfile) {
-                try {
-                    setProfile(JSON.parse(cachedProfile));
-                    console.log('[Auth] Restored profile from cache due to fetch failure');
-                } catch { /* ignore */ }
             }
-        }
-    }, []);
 
-    useEffect(() => {
-        let mounted = true;
+            setLoading(false);
 
-        const handleAuthChange = async (newSession: Session | null) => {
-            if (!mounted) return;
+            if (organizationId) {
+                const { data, error } = await supabase.from('user_sessions').insert({
+                    user_id: userId,
+                    organization_id: organizationId
+                }).select().single();
 
-            console.log('[Auth] State change triggered', {
-                event: newSession ? 'SIGNED_IN' : 'SIGNED_OUT',
-                userId: newSession?.user?.id
-            });
-
-            try {
-                if (newSession?.user) {
-                    setSession(newSession);
-                    setUser(newSession.user);
-
-                    // Optimistic profile and permissions loading from cache
-                    const cachedProfile = localStorage.getItem(`profile_${newSession.user.id}`);
-                    const cachedPerms = localStorage.getItem(`perms_${newSession.user.id}`);
-
-                    if (cachedProfile) {
-                        try {
-                            const p = JSON.parse(cachedProfile);
-                            setProfile(p);
-                            console.log('[Auth] Optimistic profile load:', p.role);
-                        } catch { /* ignore */ }
-                    }
-
-                    if (cachedPerms) {
-                        try {
-                            setPermissions(JSON.parse(cachedPerms));
-                        } catch { /* ignore */ }
-                    }
-
-                    console.log('[Auth] Refreshing profile from server for:', newSession.user.id);
-                    await fetchProfile(newSession.user.id, newSession.user.email);
-                    console.log('[Auth] Profile refresh complete');
-
-                    // Create session record asynchronously to avoid blocking auth
-                    setTimeout(async () => {
-                        try {
-                            const cachedProfileObj = JSON.parse(localStorage.getItem(`profile_${newSession.user.id}`) || '{}');
-                            const orgId = cachedProfileObj?.organization_id;
-                            if (orgId) {
-                                const { data: sessionData } = await supabase.from('user_sessions').insert({
-                                    user_id: newSession.user.id,
-                                    organization_id: orgId
-                                }).select().single();
-
-                                if (sessionData) {
-                                    setSessionId(sessionData.id);
-                                }
-                            }
-                        } catch (e) {
-                            console.error('Error creating session:', e);
-                        }
-                    }, 500);
-
-                } else {
-                    setSession(null);
-                    setUser(null);
-                    setProfile(null);
-                    setOrganization(null);
-                }
-            } catch (error) {
-                console.error('[Auth] Error in handleAuthChange:', error);
-            } finally {
-                if (mounted) {
-                    setLoading(false);
-                    console.log('[Auth] Loading state set to false');
-                }
+                if (error) console.error('Error creating session:', error);
+                else if (active) setSessionId(data.id);
             }
         };
 
-        const initialize = async () => {
-            console.log('[Auth] Initializing...');
-            // Safety timeout: ensure loading is ALWAYS false after 6 seconds maximum
-            const safetyTimeout = setTimeout(() => {
-                if (mounted) {
-                    console.warn('[Auth] Initialization safety timeout hit');
-                    setLoading(false);
-                }
-            }, 6000);
+        loadUserData();
 
-            try {
-                const { data: { session: initialSession }, error: sessionError } = await supabase.auth.getSession();
-                if (sessionError) throw sessionError;
-
-                await handleAuthChange(initialSession);
-            } catch (error) {
-                console.error('[Auth] Initialization error:', error);
-                if (mounted) setLoading(false);
-            } finally {
-                clearTimeout(safetyTimeout);
-            }
-        };
-
-        initialize();
-
-        const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, newSession) => {
-            if (!mounted) return;
-            console.log('[Auth] Supabase Event:', event);
-
-            if (event === 'SIGNED_OUT') {
-                setSession(null);
-                setUser(null);
-                setProfile(null);
-                setOrganization(null);
-                setLoading(false);
-            } else {
-                await handleAuthChange(newSession);
-            }
-        });
-
-        return () => {
-            mounted = false;
-            subscription.unsubscribe();
-        };
-    }, [fetchProfile]);
+        return () => { active = false; };
+    }, [userId, userEmail]);
 
     const signOut = async () => {
         if (user) {
