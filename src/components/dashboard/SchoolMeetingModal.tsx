@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastContext';
@@ -6,12 +6,14 @@ import { supabase } from '../../lib/supabase';
 import { format } from 'date-fns';
 import { useQueryClient, useMutation } from '@tanstack/react-query';
 import clsx from 'clsx';
+import { useOnChange } from '../../hooks/useOnChange';
+import type { ChildSummary } from '../../types/models';
 
 interface SchoolMeetingModalProps {
     isOpen: boolean;
     onClose: () => void;
     initialChildId?: string;
-    childrenList: any[];
+    childrenList: ChildSummary[];
 }
 
 export function SchoolMeetingModal({ isOpen, onClose, initialChildId, childrenList }: SchoolMeetingModalProps) {
@@ -35,7 +37,7 @@ export function SchoolMeetingModal({ isOpen, onClose, initialChildId, childrenLi
 
     const meetingTypes = ['Reunião de Pais e Mestres', 'Conselho de Classe', 'Atendimento Individual', 'Visita Técnica', 'Reunião Extraordinária', 'Outro'];
 
-    useEffect(() => {
+    useOnChange([isOpen, initialChildId, childrenList], () => {
         if (!isOpen) {
             setStep(1);
             setIsSuccess(false);
@@ -59,7 +61,7 @@ export function SchoolMeetingModal({ isOpen, onClose, initialChildId, childrenLi
         } else {
             setChildSearch('');
         }
-    }, [isOpen, initialChildId, childrenList]);
+    });
 
     const filteredChildren = useMemo(() => {
         return childrenList.filter(c => c.full_name.toLowerCase().includes(childSearch.toLowerCase()));
@@ -86,7 +88,7 @@ export function SchoolMeetingModal({ isOpen, onClose, initialChildId, childrenLi
                 onClose();
             }, 1000);
         },
-        onError: (error: any) => {
+        onError: (error) => {
             toast(`Erro ao salvar: ${error.message}`, 'error');
         }
     });

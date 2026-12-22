@@ -6,11 +6,12 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useLogger } from '../../hooks/useLogger';
 import { useToast } from '../../contexts/ToastContext';
 import clsx from 'clsx';
+import type { FinancialTransaction } from '../../types/models';
 
 interface TransactionModalProps {
     isOpen: boolean;
     onClose: () => void;
-    transaction?: any; // If editing
+    transaction?: FinancialTransaction | null; // If editing
     type?: 'income' | 'expense'; // Initial type context
 }
 

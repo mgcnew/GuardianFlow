@@ -4,11 +4,12 @@ import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLogger } from '../../hooks/useLogger';
+import type { InventoryItem } from '../../types/models';
 
 interface InventoryItemModalProps {
     isOpen: boolean;
     onClose: () => void;
-    item?: any; // If editing
+    item?: InventoryItem | null; // If editing
 }
 
 export function InventoryItemModal({ isOpen, onClose, item }: InventoryItemModalProps) {

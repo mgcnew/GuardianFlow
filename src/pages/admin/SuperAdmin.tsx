@@ -5,6 +5,8 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastContext';
 import { useNavigate } from 'react-router-dom';
 import clsx from 'clsx';
+import { getErrorMessage } from '../../lib/errors';
+import type { DemoLead, Invite, OrganizationWithSubscription, Plan, TrialProfile } from '../../types/models';
 
 type TabId = 'overview' | 'organizations' | 'plans' | 'trials' | 'leads';
 
@@ -88,7 +90,7 @@ export function SuperAdmin() {
         }
     });
 
-    const handleProcessLead = async (lead: any) => {
+    const handleProcessLead = async (lead: DemoLead) => {
         setInviteEmail(lead.email);
         setInviteName(lead.full_name);
         setActiveTab('trials');
@@ -148,9 +150,9 @@ export function SuperAdmin() {
             setInviteName('');
             refetchInvites();
             toast('Convite de demonstração enviado com sucesso!', 'success');
-        } catch (error: any) {
+        } catch (error) {
             console.error('Erro ao convidar:', error);
-            toast(error.message, 'error');
+            toast(getErrorMessage(error), 'error');
         } finally {
             setIsInviting(false);
         }
@@ -264,7 +266,7 @@ export function SuperAdmin() {
                                 </div>
                             ) : (
                                 <div className="divide-y divide-border-light dark:divide-gray-800">
-                                    {(orgs || []).slice(0, 5).map((org: any) => (
+                                    {(orgs || []).slice(0, 5).map((org: OrganizationWithSubscription) => (
                                         <div key={org.id} className="px-6 py-4 flex items-center justify-between hover:bg-gray-50 dark:hover:bg-gray-800/30 transition-colors">
                                             <div className="flex items-center gap-3">
                                                 <div className="size-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary text-sm font-extrabold uppercase">
@@ -341,7 +343,7 @@ export function SuperAdmin() {
                                                 </td>
                                             </tr>
                                         ) : (
-                                            filteredOrgs.map((org: any) => (
+                                            filteredOrgs.map((org: OrganizationWithSubscription) => (
                                                 <tr key={org.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/30 transition-colors group">
                                                     <td className="px-6 py-4">
                                                         <div className="flex items-center gap-3">
@@ -423,7 +425,7 @@ export function SuperAdmin() {
                 {activeTab === 'plans' && (
                     <div className="space-y-4">
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-                            {(plans || []).map((plan: any) => (
+                            {(plans || []).map((plan: Plan) => (
                                 <div key={plan.id} className="rounded-2xl bg-white dark:bg-surface-dark border border-border-light dark:border-gray-800 p-6">
                                     <h3 className="text-lg font-bold text-text-main dark:text-white mb-1">{plan.name}</h3>
                                     <p className="text-xs text-text-secondary dark:text-gray-400 mb-4">{plan.description || 'Sem descrição'}</p>
@@ -516,7 +518,7 @@ export function SuperAdmin() {
                                             Nenhum teste ativo no momento.
                                         </div>
                                     ) : (
-                                        trials?.map((trial: any) => {
+                                        trials?.map((trial: TrialProfile) => {
                                             const daysLeft = Math.ceil((new Date(trial.trial_expires_at).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24));
                                             return (
                                                 <div key={trial.id} className="px-8 py-5 flex items-center justify-between hover:bg-gray-50/50 dark:hover:bg-gray-800/30 transition-all">
@@ -551,12 +553,12 @@ export function SuperAdmin() {
                                     <h3 className="text-lg font-black text-text-main dark:text-white">Convites Pendentes</h3>
                                 </div>
                                 <div className="divide-y divide-border-light dark:divide-gray-800">
-                                    {(demoInvites || []).filter((inv: any) => inv.status === 'pending').length === 0 ? (
+                                    {(demoInvites || []).filter((inv: Invite) => inv.status === 'pending').length === 0 ? (
                                         <div className="px-8 py-12 text-center text-text-secondary dark:text-gray-500 font-medium">
                                             Nenhum convite pendente.
                                         </div>
                                     ) : (
-                                        (demoInvites || []).filter((inv: any) => inv.status === 'pending').map((invite: any) => (
+                                        (demoInvites || []).filter((inv: Invite) => inv.status === 'pending').map((invite: Invite) => (
                                             <div key={invite.id} className="px-8 py-4 flex items-center justify-between hover:bg-gray-50/50 dark:hover:bg-gray-800/30 transition-all">
                                                 <div>
                                                     <p className="text-sm font-black text-text-main dark:text-white">{invite.full_name}</p>
@@ -604,7 +606,7 @@ export function SuperAdmin() {
                                     </p>
                                 </div>
                             ) : (
-                                leads?.map((lead: any) => (
+                                leads?.map((lead: DemoLead) => (
                                     <div key={lead.id} className="bg-white dark:bg-surface-dark rounded-[32px] p-8 border border-border-light dark:border-gray-800 flex flex-col md:flex-row md:items-center justify-between gap-8 hover:shadow-xl hover:shadow-primary/5 transition-all group overflow-hidden relative">
                                         {lead.status === 'pending' && (
                                             <div className="absolute top-0 left-0 w-1.5 h-full bg-orange-500" />

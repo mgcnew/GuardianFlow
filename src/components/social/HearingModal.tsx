@@ -1,10 +1,11 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLogger } from '../../hooks/useLogger';
 import clsx from 'clsx';
+import { useOnChange } from '../../hooks/useOnChange';
 
 interface HearingModalProps {
     isOpen: boolean;
@@ -54,14 +55,14 @@ export function HearingModal({ isOpen, onClose, initialChildId }: HearingModalPr
         enabled: !!profile?.organization_id && isOpen,
     });
 
-    useEffect(() => {
+    useOnChange([isOpen, initialChildId, children], () => {
         if (!isOpen) { setIsSuccess(false); return; }
         setForm(f => ({ ...f, child_id: initialChildId || '' }));
         if (initialChildId && children) {
             const child = children.find(c => c.id === initialChildId);
             if (child) { setChildSearch(child.full_name); setForm(f => ({ ...f, process_number: child.judicial_process || '' })); }
         } else { setChildSearch(''); }
-    }, [isOpen, initialChildId, children]);
+    });
 
     const filteredChildren = children?.filter(c =>
         c.full_name.toLowerCase().includes(childSearch.toLowerCase())

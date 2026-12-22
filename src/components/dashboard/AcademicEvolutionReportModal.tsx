@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -6,14 +6,16 @@ import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { useQueryClient, useMutation } from '@tanstack/react-query';
 import clsx from 'clsx';
+import { useOnChange } from '../../hooks/useOnChange';
+import type { Child, ExtracurricularActivity, SchoolMeeting, SchoolReport } from '../../types/models';
 
 interface AcademicEvolutionReportModalProps {
     isOpen: boolean;
     onClose: () => void;
-    child: any;
-    reports: any[];
-    meetings: any[];
-    activities: any[];
+    child?: Child;
+    reports: SchoolReport[];
+    meetings: SchoolMeeting[];
+    activities: ExtracurricularActivity[];
 }
 
 export function AcademicEvolutionReportModal({ isOpen, onClose, child, reports, meetings, activities }: AcademicEvolutionReportModalProps) {
@@ -24,17 +26,17 @@ export function AcademicEvolutionReportModal({ isOpen, onClose, child, reports, 
     const [activeSection, setActiveSection] = useState<'editor' | 'preview'>('editor');
     const [isSuccess, setIsSuccess] = useState(false);
 
-    useEffect(() => {
+    useOnChange([isOpen], () => {
         if (isOpen) {
             setOpinion('');
             setActiveSection('editor');
             setIsSuccess(false);
         }
-    }, [isOpen]);
+    });
 
     const saveMutation = useMutation({
         mutationFn: async (content: string) => {
-            if (!profile?.organization_id) throw new Error('Unauthorized');
+            if (!profile?.organization_id || !child) throw new Error('Unauthorized');
 
             const { error } = await supabase
                 .from('child_entries')

@@ -8,6 +8,7 @@ import { PsychologicalEntryModal } from '../components/dashboard/PsychologicalEn
 import clsx from 'clsx';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import type { CalendarEvent, Child, ChildEntry } from '../types/models';
 
 export function PsychologistDashboard() {
     const { profile } = useAuth();
@@ -143,7 +144,7 @@ export function PsychologistDashboard() {
                         ].map(tab => (
                             <button
                                 key={tab.id}
-                                onClick={() => setActiveTab(tab.id as any)}
+                                onClick={() => setActiveTab(tab.id as typeof activeTab)}
                                 className={clsx(
                                     "flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-all whitespace-nowrap",
                                     activeTab === tab.id
@@ -211,7 +212,7 @@ export function PsychologistDashboard() {
                                     <div className="p-12 text-center text-text-secondary">Nenhum registro recente.</div>
                                 ) : (
                                     <div className="divide-y divide-border-light dark:divide-gray-800">
-                                        {psychData?.recentEntries.map((entry: any) => (
+                                        {psychData?.recentEntries.map((entry: ChildEntry) => (
                                             <div key={entry.id} className="p-4 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
                                                 <div className="flex justify-between items-start mb-2">
                                                     <div className="flex items-center gap-2">
@@ -250,7 +251,7 @@ export function PsychologistDashboard() {
                                     {psychData?.appointments.length === 0 ? (
                                         <p className="text-xs text-text-secondary text-center py-4 italic">Nenhum agendamento ativo.</p>
                                     ) : (
-                                        psychData?.appointments.map((app: any) => (
+                                        psychData?.appointments.map((app: CalendarEvent) => (
                                             <div key={app.id} className="flex items-center gap-3 p-2 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors border border-transparent">
                                                 <div className="size-10 rounded-lg bg-primary/10 dark:bg-primary/20 text-primary dark:text-primary flex flex-col items-center justify-center shrink-0">
                                                     <span className="text-[10px] font-bold uppercase">{format(new Date(app.start_time), 'MMM', { locale: ptBR })}</span>
@@ -272,7 +273,7 @@ export function PsychologistDashboard() {
                                     {psychData?.criticalChildren.length === 0 ? (
                                         <p className="text-[10px] text-orange-700 italic">Nenhum caso de alta prioridade.</p>
                                     ) : (
-                                        psychData?.criticalChildren.map((child: any) => (
+                                        psychData?.criticalChildren.map((child: Child) => (
                                             <div key={child.id} className="flex items-center justify-between gap-2 p-2.5 bg-white dark:bg-surface-dark rounded-xl shadow-sm border border-orange-100 dark:border-orange-900/30">
                                                 <span className="text-xs font-bold text-text-main dark:text-white truncate">{child.full_name}</span>
                                                 <span className="text-[9px] text-white bg-red-500 px-1.5 py-0.5 rounded-md font-black uppercase">Crítico</span>
@@ -312,7 +313,7 @@ export function PsychologistDashboard() {
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                        {filteredChildren?.map((child: any) => (
+                        {filteredChildren?.map((child: Child) => (
                             <div key={child.id} className="bg-white dark:bg-surface-dark border border-border-light dark:border-gray-800 rounded-3xl p-5 hover:border-primary/50 transition-all group cursor-pointer shadow-sm hover:shadow-lg">
                                 <div className="flex items-center gap-4 mb-4">
                                     <div className="size-14 rounded-full bg-primary/10 dark:bg-primary/20 flex items-center justify-center text-primary dark:text-primary font-bold text-xl ring-2 ring-primary/5 dark:ring-primary/10">
@@ -365,7 +366,7 @@ export function PsychologistDashboard() {
                         </button>
                     </div>
                     <div className="divide-y divide-border-light dark:divide-gray-800">
-                        {psychData?.recentEntries.map((entry: any) => (
+                        {psychData?.recentEntries.map((entry: ChildEntry) => (
                             <div key={entry.id} className="p-6 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
                                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-4">
                                     <span className="px-3 py-1 bg-primary/10 text-primary rounded-full text-[10px] font-black uppercase">

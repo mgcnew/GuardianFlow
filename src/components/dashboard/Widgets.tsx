@@ -6,9 +6,10 @@ import { useAuth } from '../../contexts/AuthContext';
 import { format, parseISO, isSameDay } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { StaffOnDutyModal } from './StaffOnDutyModal';
+import type { StaffMember as StaffProfile } from '../../types/models';
 
 
-export function StaffList({ staff }: { staff: any[] }) {
+export function StaffList({ staff }: { staff: StaffProfile[] }) {
     const [showModal, setShowModal] = useState(false);
 
     return (
@@ -30,12 +31,12 @@ export function StaffList({ staff }: { staff: any[] }) {
                         staff.slice(0, 5).map((member) => (
                             <StaffMember
                                 key={member.id}
-                                name={member.full_name}
+                                name={member.full_name || 'Sem nome'}
                                 role={member.role === 'pedagogue' ? 'Pedagogo' :
                                     member.role === 'technician' ? 'Técnico' :
                                         member.role === 'educator' ? 'Educador' :
                                             member.role === 'org_admin' ? 'Coordenador' : 'Operacional'}
-                                image={member.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(member.full_name)}&background=random`}
+                                image={member.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(member.full_name || '')}&background=random`}
                             />
                         ))
                     )}

@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
+import { getErrorMessage } from '../lib/errors';
 
 export function Login() {
     const { user, loading: authLoading } = useAuth();
@@ -41,8 +42,8 @@ export function Login() {
                 if (error) throw error;
                 navigate('/dashboard');
             }
-        } catch (err: any) {
-            setError(err.message);
+        } catch (err) {
+            setError(getErrorMessage(err));
         } finally {
             setLoading(false);
         }

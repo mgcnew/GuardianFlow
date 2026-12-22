@@ -7,6 +7,7 @@ import { useLogger } from '../../hooks/useLogger';
 import { useToast } from '../../contexts/ToastContext';
 import clsx from 'clsx';
 import { format } from 'date-fns';
+import { useOnChange } from '../../hooks/useOnChange';
 
 interface PsychologicalEntryModalProps {
     isOpen: boolean;
@@ -158,7 +159,7 @@ export function PsychologicalEntryModal({ isOpen, onClose, initialChildId }: Psy
         enabled: !!profile?.organization_id && isOpen,
     });
 
-    useEffect(() => {
+    useOnChange([isOpen, initialChildId, children], () => {
         if (!isOpen) {
             setIsSuccess(false);
             setChildSearch('');
@@ -198,7 +199,7 @@ export function PsychologicalEntryModal({ isOpen, onClose, initialChildId }: Psy
         } else {
             setChildSearch('');
         }
-    }, [isOpen, initialChildId, children]);
+    });
 
     const filteredChildren = useMemo(() => children?.filter(c =>
         c.full_name.toLowerCase().includes(childSearch.toLowerCase())
@@ -291,7 +292,7 @@ export function PsychologicalEntryModal({ isOpen, onClose, initialChildId }: Psy
                 onClose();
             }, 1000);
         },
-        onError: (error: any) => {
+        onError: (error) => {
             console.error('Error saving psychological entry:', error);
             toast(`Erro ao salvar: ${error.message || 'Erro desconhecido'}`, 'error');
         }
@@ -430,7 +431,7 @@ export function PsychologicalEntryModal({ isOpen, onClose, initialChildId }: Psy
                                                     "bg-green-50 text-green-600 border-green-200"
                                         )}
                                         value={form.urgency}
-                                        onChange={e => setForm({ ...form, urgency: e.target.value as any })}
+                                        onChange={e => setForm({ ...form, urgency: e.target.value as typeof form.urgency })}
                                     >
                                         <option value="low">Baixo (Rotina)</option>
                                         <option value="medium">Médio (Atenção)</option>

@@ -26,7 +26,7 @@ export function DemoRequest() {
 
             if (error) throw error;
             setIsSuccess(true);
-        } catch (error: any) {
+        } catch (error) {
             console.error('Erro ao enviar solicitação:', error);
             toast('Ocorreu um erro ao enviar sua solicitação. Por favor, tente novamente.', 'error');
         } finally {

@@ -1,15 +1,17 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useMemo } from 'react';
 import { useQueryClient, useQuery } from '@tanstack/react-query';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastContext';
 import { format, parseISO } from 'date-fns';
 import { createPortal } from 'react-dom';
+import { getErrorMessage } from '../../lib/errors';
+import type { MaintenanceMaterial, MaintenancePhoto, MaintenanceTask } from '../../types/models';
 
 interface MaintenanceTaskModalProps {
     isOpen: boolean;
     onClose: () => void;
-    task?: any;
+    task?: MaintenanceTask | null;
 }
 
 export function MaintenanceTaskModal({ isOpen, onClose, task }: MaintenanceTaskModalProps) {
@@ -34,7 +36,7 @@ export function MaintenanceTaskModal({ isOpen, onClose, task }: MaintenanceTaskM
     });
 
     // Combined photos from prop or fetch
-    const photos = task?.photos || taskPhotos || [];
+    const photos: MaintenancePhoto[] = useMemo(() => task?.photos || taskPhotos || [], [task, taskPhotos]);
 
     // Form State
     const [formData, setFormData] = useState({
@@ -46,7 +48,7 @@ export function MaintenanceTaskModal({ isOpen, onClose, task }: MaintenanceTaskM
         status: 'pending',
     });
 
-    const [materials, setMaterials] = useState<any[]>([]);
+    const [materials, setMaterials] = useState<MaintenanceMaterial[]>([]);
     const [newMaterial, setNewMaterial] = useState({ name: '', quantity: 1 });
 
     // Photo states
@@ -87,8 +89,8 @@ export function MaintenanceTaskModal({ isOpen, onClose, task }: MaintenanceTaskM
 
     useEffect(() => {
         if (photos.length > 0) {
-            const before = photos.find((p: any) => p.photo_type === 'before');
-            const after = photos.find((p: any) => p.photo_type === 'after');
+            const before = photos.find((p) => p.photo_type === 'before');
+            const after = photos.find((p) => p.photo_type === 'after');
             if (before) setBeforePreview(before.photo_url);
             if (after) setAfterPreview(after.photo_url);
         }
@@ -182,8 +184,8 @@ export function MaintenanceTaskModal({ isOpen, onClose, task }: MaintenanceTaskM
 
             queryClient.invalidateQueries({ queryKey: ['maintenanceTasks'] });
             onClose();
-        } catch (error: any) {
-            toast('Erro ao salvar tarefa: ' + error.message, 'error');
+        } catch (error) {
+            toast('Erro ao salvar tarefa: ' + getErrorMessage(error), 'error');
         } finally {
             setLoading(false);
         }

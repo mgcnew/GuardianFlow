@@ -23,6 +23,8 @@ interface Medication {
     storage_instructions: string | null;
 }
 
+type MedicationPayload = Omit<Medication, 'id' | 'last_administration' | 'type'> & { type: string };
+
 interface MedicationsManagerProps {
     childId: string;
 }
@@ -62,7 +64,7 @@ export function MedicationsManager({ childId }: MedicationsManagerProps) {
     });
 
     const createMutation = useMutation({
-        mutationFn: async (newMedication: any) => {
+        mutationFn: async (newMedication: MedicationPayload) => {
             const { data, error } = await supabase
                 .from('medications')
                 .insert([{
@@ -89,7 +91,7 @@ export function MedicationsManager({ childId }: MedicationsManagerProps) {
     });
 
     const updateMutation = useMutation({
-        mutationFn: async (medication: any) => {
+        mutationFn: async (medication: MedicationPayload) => {
             const { error } = await supabase
                 .from('medications')
                 .update(medication)
@@ -140,10 +142,11 @@ export function MedicationsManager({ childId }: MedicationsManagerProps) {
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        const payload: any = { ...formData };
-        if (payload.end_date === '') payload.end_date = null;
-        if (payload.frequency_interval === '') payload.frequency_interval = null;
-        else payload.frequency_interval = Number(payload.frequency_interval);
+        const payload: MedicationPayload = {
+            ...formData,
+            end_date: formData.end_date || null,
+            frequency_interval: formData.frequency_interval === '' ? null : Number(formData.frequency_interval),
+        };
 
         if (editingMedication) {
             updateMutation.mutate(payload);
@@ -244,7 +247,7 @@ export function MedicationsManager({ childId }: MedicationsManagerProps) {
                         <div>
                             <label className="text-xs font-black text-text-secondary uppercase tracking-widest block mb-1">Tipo *</label>
                             <select className="w-full px-4 py-3 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl focus:border-primary outline-none"
-                                value={formData.type} onChange={e => setFormData({ ...formData, type: e.target.value as any })}>
+                                value={formData.type} onChange={e => setFormData({ ...formData, type: e.target.value })}>
                                 <option value="continuous">Contínuo</option>
                                 <option value="temporary">Temporário</option>
                                 <option value="sos">SOS (Se necessário)</option>

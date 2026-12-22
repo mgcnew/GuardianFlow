@@ -11,9 +11,9 @@ export function UserProfile() {
     const [uploading, setUploading] = useState(false);
 
     const [fullName, setFullName] = useState(profile?.full_name || '');
-    const [nickname, setNickname] = useState((profile as any)?.nickname || '');
+    const [nickname, setNickname] = useState(profile?.nickname || '');
     const [phone, setPhone] = useState(profile?.phone || '');
-    const [photoUrl, setPhotoUrl] = useState<string | null>((profile as any)?.avatar_url || null);
+    const [photoUrl, setPhotoUrl] = useState<string | null>(profile?.avatar_url || null);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     const userEmail = user?.email || '';

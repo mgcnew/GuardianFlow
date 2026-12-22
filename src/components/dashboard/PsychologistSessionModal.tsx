@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../../lib/supabase';
@@ -6,12 +6,14 @@ import { useAuth } from '../../contexts/AuthContext';
 import { format, addMinutes, parseISO } from 'date-fns';
 import clsx from 'clsx';
 import { createNotification } from '../../lib/notifications';
+import { useOnChange } from '../../hooks/useOnChange';
+import type { CalendarEvent } from '../../types/models';
 
 interface PsychologistSessionModalProps {
     isOpen: boolean;
     onClose: () => void;
     selectedDate?: Date;
-    eventToEdit?: any;
+    eventToEdit?: CalendarEvent | null;
 }
 
 const SESSION_TYPES = [
@@ -71,7 +73,7 @@ export function PsychologistSessionModal({ isOpen, onClose, selectedDate, eventT
         enabled: !!profile?.organization_id && isOpen,
     });
 
-    useEffect(() => {
+    useOnChange([eventToEdit, selectedDate, isOpen, children], () => {
         if (!isOpen) {
             setIsSuccess(false);
             setStep(1);
@@ -107,7 +109,7 @@ export function PsychologistSessionModal({ isOpen, onClose, selectedDate, eventT
                 start_time: format(new Date(), 'HH:mm'),
             }));
         }
-    }, [eventToEdit, selectedDate, isOpen, children]);
+    });
 
     const filteredChildren = children?.filter(c =>
         c.full_name.toLowerCase().includes(childSearch.toLowerCase())
@@ -181,14 +183,16 @@ export function PsychologistSessionModal({ isOpen, onClose, selectedDate, eventT
 
             // Send notification for the NEW session
             const childName = children?.find(c => c.id === variables.child_id)?.full_name || 'Acolhido';
-            await createNotification({
-                organization_id: profile?.organization_id!,
-                title: 'Novo Agendamento Psicológico',
-                content: `Sessão para ${childName} em ${variables.date} às ${variables.start_time}`,
-                type: 'event',
-                link: '/dashboard/agenda',
-                metadata: { type: 'psychology' }
-            });
+            if (profile?.organization_id) {
+                await createNotification({
+                    organization_id: profile.organization_id,
+                    title: 'Novo Agendamento Psicológico',
+                    content: `Sessão para ${childName} em ${variables.date} às ${variables.start_time}`,
+                    type: 'event',
+                    link: '/dashboard/agenda',
+                    metadata: { type: 'psychology' }
+                });
+            }
 
             setTimeout(() => {
                 onClose();

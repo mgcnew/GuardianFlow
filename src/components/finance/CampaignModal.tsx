@@ -5,11 +5,12 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLogger } from '../../hooks/useLogger';
 import { useToast } from '../../contexts/ToastContext';
+import type { FinancialCampaign } from '../../types/models';
 
 interface CampaignModalProps {
     isOpen: boolean;
     onClose: () => void;
-    campaign?: any;
+    campaign?: FinancialCampaign | null;
 }
 
 export function CampaignModal({ isOpen, onClose, campaign }: CampaignModalProps) {

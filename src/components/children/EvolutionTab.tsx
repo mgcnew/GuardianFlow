@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import clsx from 'clsx';
 import { format } from 'date-fns';
+import type { ChildGoal } from '../../types/models';
 
 interface EvolutionTabProps {
     childId: string;
@@ -50,7 +51,7 @@ export function EvolutionTab({ childId }: EvolutionTabProps) {
 
     const updateStatus = useMutation({
         mutationFn: async ({ id, status }: { id: string; status: string }) => {
-            const updateData: any = { status };
+            const updateData: { status: string; completed_at?: string } = { status };
             if (status === 'completed') updateData.completed_at = new Date().toISOString();
 
             const { error } = await supabase
@@ -79,7 +80,7 @@ export function EvolutionTab({ childId }: EvolutionTabProps) {
     const inProgressGoals = goals?.filter(g => g.status === 'in_progress') || [];
     const completedGoals = goals?.filter(g => g.status === 'completed') || [];
 
-    const renderGoalCard = (goal: any) => (
+    const renderGoalCard = (goal: ChildGoal) => (
         <div key={goal.id} className="group flex items-start justify-between p-4 bg-white dark:bg-surface-dark rounded-xl border border-border-light dark:border-gray-800 hover:shadow-md transition-all">
             <div className="flex-1">
                 <p className={clsx("text-sm font-bold text-text-main dark:text-white font-display", goal.status === 'completed' && "line-through text-gray-400 dark:text-gray-600")}>

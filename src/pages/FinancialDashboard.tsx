@@ -7,8 +7,14 @@ import { ptBR } from 'date-fns/locale';
 import clsx from 'clsx';
 import { TransactionModal } from '../components/finance/TransactionModal';
 import { CampaignModal } from '../components/finance/CampaignModal';
+import type { FinancialCampaign, FinancialTransaction } from '../types/models';
 
 type DashboardTab = 'overview' | 'income' | 'expenses' | 'campaigns';
+
+interface FinancialData {
+    transactions: FinancialTransaction[];
+    campaigns: FinancialCampaign[];
+}
 
 export function FinancialDashboard() {
     const { profile } = useAuth();
@@ -17,9 +23,9 @@ export function FinancialDashboard() {
     // Modal States
     const [isTransactionModalOpen, setIsTransactionModalOpen] = useState(false);
     const [transactionType, setTransactionType] = useState<'income' | 'expense'>('expense');
-    const [selectedTransaction, setSelectedTransaction] = useState<any>(null);
+    const [selectedTransaction, setSelectedTransaction] = useState<FinancialTransaction | null>(null);
     const [isCampaignModalOpen, setIsCampaignModalOpen] = useState(false);
-    const [selectedCampaign, setSelectedCampaign] = useState<any>(null);
+    const [selectedCampaign, setSelectedCampaign] = useState<FinancialCampaign | null>(null);
 
     const { data: financeData, isLoading, isError } = useQuery({
         queryKey: ['financialDashboard', profile?.organization_id],
@@ -116,7 +122,7 @@ export function FinancialDashboard() {
         setIsTransactionModalOpen(true);
     };
 
-    const handleEditTransaction = (transaction: any) => {
+    const handleEditTransaction = (transaction: FinancialTransaction) => {
         setTransactionType(transaction.type);
         setSelectedTransaction(transaction);
         setIsTransactionModalOpen(true);
@@ -127,7 +133,7 @@ export function FinancialDashboard() {
         setIsCampaignModalOpen(true);
     };
 
-    const handleEditCampaign = (campaign: any) => {
+    const handleEditCampaign = (campaign: FinancialCampaign) => {
         setSelectedCampaign(campaign);
         setIsCampaignModalOpen(true);
     };
@@ -201,18 +207,18 @@ export function FinancialDashboard() {
 }
 
 /* ==================== OVERVIEW TAB ==================== */
-function OverviewTab({ data }: { data: any }) {
+function OverviewTab({ data }: { data: FinancialData }) {
     const today = new Date();
     const currentMonthStart = startOfMonth(today);
     const currentMonthEnd = endOfMonth(today);
 
     // Calculate current month's totals
-    const currentMonthTransactions = data.transactions.filter((t: any) => isWithinInterval(parseISO(t.date), { start: currentMonthStart, end: currentMonthEnd }));
+    const currentMonthTransactions = data.transactions.filter((t: FinancialTransaction) => isWithinInterval(parseISO(t.date), { start: currentMonthStart, end: currentMonthEnd }));
 
-    const totalIncome = currentMonthTransactions.filter((t: any) => t.type === 'income' && t.status === 'paid').reduce((acc: number, t: any) => acc + Number(t.amount), 0);
-    const totalExpense = currentMonthTransactions.filter((t: any) => t.type === 'expense' && t.status === 'paid').reduce((acc: number, t: any) => acc + Number(t.amount), 0);
-    const pendingIncome = currentMonthTransactions.filter((t: any) => t.type === 'income' && t.status === 'pending').reduce((acc: number, t: any) => acc + Number(t.amount), 0);
-    const pendingExpense = currentMonthTransactions.filter((t: any) => t.type === 'expense' && t.status === 'pending').reduce((acc: number, t: any) => acc + Number(t.amount), 0);
+    const totalIncome = currentMonthTransactions.filter((t: FinancialTransaction) => t.type === 'income' && t.status === 'paid').reduce((acc: number, t: FinancialTransaction) => acc + Number(t.amount), 0);
+    const totalExpense = currentMonthTransactions.filter((t: FinancialTransaction) => t.type === 'expense' && t.status === 'paid').reduce((acc: number, t: FinancialTransaction) => acc + Number(t.amount), 0);
+    const pendingIncome = currentMonthTransactions.filter((t: FinancialTransaction) => t.type === 'income' && t.status === 'pending').reduce((acc: number, t: FinancialTransaction) => acc + Number(t.amount), 0);
+    const pendingExpense = currentMonthTransactions.filter((t: FinancialTransaction) => t.type === 'expense' && t.status === 'pending').reduce((acc: number, t: FinancialTransaction) => acc + Number(t.amount), 0);
 
     const formatCurrency = (val: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(val);
 
@@ -279,7 +285,7 @@ function OverviewTab({ data }: { data: any }) {
                             <span className="material-symbols-outlined text-gray-300 dark:text-gray-600 text-4xl mb-2 block">receipt_long</span>
                             <p className="text-sm text-text-secondary dark:text-gray-500">Nenhuma transação registrada.</p>
                         </div>
-                    ) : data.transactions.slice(0, 10).map((t: any) => (
+                    ) : data.transactions.slice(0, 10).map((t: FinancialTransaction) => (
                         <div key={t.id} className="p-4 hover:bg-gray-50/50 dark:hover:bg-gray-800/30 transition-colors flex justify-between items-center sm:items-start group">
                             <div className="flex gap-4 items-center sm:items-start">
                                 <div className={clsx("size-10 shrink-0 rounded-full flex items-center justify-center",
@@ -323,19 +329,19 @@ function OverviewTab({ data }: { data: any }) {
 }
 
 /* ==================== INCOME TAB ==================== */
-function IncomeTab({ data, onEdit }: { data: any, onEdit: (t: any) => void }) {
-    const incomes = data.transactions.filter((t: any) => t.type === 'income');
+function IncomeTab({ data, onEdit }: { data: FinancialData, onEdit: (t: FinancialTransaction) => void }) {
+    const incomes = data.transactions.filter((t: FinancialTransaction) => t.type === 'income');
     return <TransactionList transactions={incomes} title="Receitas & Doações Recebidas" icon="arrow_upward" iconColor="text-green-500" onEdit={onEdit} />;
 }
 
 /* ==================== EXPENSES TAB ==================== */
-function ExpensesTab({ data, onEdit }: { data: any, onEdit: (t: any) => void }) {
-    const expenses = data.transactions.filter((t: any) => t.type === 'expense');
+function ExpensesTab({ data, onEdit }: { data: FinancialData, onEdit: (t: FinancialTransaction) => void }) {
+    const expenses = data.transactions.filter((t: FinancialTransaction) => t.type === 'expense');
     return <TransactionList transactions={expenses} title="Despesas & Folha de Pagamento" icon="arrow_downward" iconColor="text-red-500" onEdit={onEdit} />;
 }
 
 /* Helper Component for Transaction Lists (Income & Expense) */
-function TransactionList({ transactions, title, icon, iconColor, onEdit }: { transactions: any[], title: string, icon: string, iconColor: string, onEdit: (t: any) => void }) {
+function TransactionList({ transactions, title, icon, iconColor, onEdit }: { transactions: FinancialTransaction[], title: string, icon: string, iconColor: string, onEdit: (t: FinancialTransaction) => void }) {
     const formatCurrency = (val: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(val);
 
     return (
@@ -361,7 +367,7 @@ function TransactionList({ transactions, title, icon, iconColor, onEdit }: { tra
                         <tbody className="divide-y divide-gray-50 dark:divide-gray-800">
                             {transactions.length === 0 ? (
                                 <tr><td colSpan={6} className="px-6 py-12 text-center text-text-secondary text-sm">Nenhuma transação encontrada.</td></tr>
-                            ) : transactions.map((t: any) => (
+                            ) : transactions.map((t: FinancialTransaction) => (
                                 <tr key={t.id} className="group hover:bg-gray-50/50 dark:hover:bg-gray-900/50 transition-colors">
                                     <td className="px-6 py-4">
                                         <div className={clsx("size-6 rounded-full flex items-center justify-center",
@@ -404,7 +410,7 @@ function TransactionList({ transactions, title, icon, iconColor, onEdit }: { tra
 }
 
 /* ==================== CAMPAIGNS TAB ==================== */
-function CampaignsTab({ data, onNew, onEdit }: { data: any, onNew: () => void, onEdit: (c: any) => void }) {
+function CampaignsTab({ data, onNew, onEdit }: { data: FinancialData, onNew: () => void, onEdit: (c: FinancialCampaign) => void }) {
     const formatCurrency = (val: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(val);
 
     return (
@@ -429,8 +435,8 @@ function CampaignsTab({ data, onNew, onEdit }: { data: any, onNew: () => void, o
                         <span className="material-symbols-outlined text-gray-300 dark:text-gray-600 text-5xl mb-3 block">volunteer_activism</span>
                         <p className="text-sm text-text-secondary dark:text-gray-500 font-medium">Você ainda não criou nenhuma vaquinha ou campanha de arrecadação.</p>
                     </div>
-                ) : data.campaigns.map((c: any) => {
-                    const percent = c.goal_amount > 0 ? Math.min(100, (c.raised_amount / c.goal_amount) * 100) : 0;
+                ) : data.campaigns.map((c: FinancialCampaign) => {
+                    const percent = c.goal_amount > 0 ? Math.min(100, ((c.raised_amount ?? 0) / c.goal_amount) * 100) : 0;
                     return (
                         <div key={c.id} className="bg-white dark:bg-surface-dark rounded-3xl border border-border-light dark:border-gray-800 p-6 shadow-sm flex flex-col relative group">
                             <button onClick={() => onEdit(c)} className="absolute top-4 right-4 p-2 bg-gray-50 dark:bg-gray-800 rounded-lg text-gray-400 hover:text-primary transition-colors opacity-0 group-hover:opacity-100">
@@ -450,7 +456,7 @@ function CampaignsTab({ data, onNew, onEdit }: { data: any, onNew: () => void, o
                             <div className="mt-6 mb-2 flex justify-between items-end">
                                 <div>
                                     <p className="text-[10px] font-black text-text-secondary dark:text-gray-500 uppercase tracking-widest mb-1">Arrecadado</p>
-                                    <p className="text-xl font-black text-primary">{formatCurrency(c.raised_amount)}</p>
+                                    <p className="text-xl font-black text-primary">{formatCurrency(c.raised_amount ?? 0)}</p>
                                 </div>
                                 <div className="text-right">
                                     <p className="text-[10px] font-black text-text-secondary dark:text-gray-500 uppercase tracking-widest mb-1">Meta</p>

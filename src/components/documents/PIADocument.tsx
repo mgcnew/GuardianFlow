@@ -1,9 +1,10 @@
 import { forwardRef } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { format } from 'date-fns';
+import type { Child } from '../../types/models';
 
 interface PIADocumentProps {
-    child: any;
+    child: Child;
 }
 
 export const PIADocument = forwardRef<HTMLDivElement, PIADocumentProps>(({ child }, ref) => {
@@ -52,9 +53,11 @@ export const PIADocument = forwardRef<HTMLDivElement, PIADocumentProps>(({ child
                             <span className="font-bold block text-xs text-gray-500 uppercase">Data de Nascimento</span>
                             <span className="block border-b border-gray-300 pb-1">
                                 {child.date_of_birth ? format(new Date(child.date_of_birth), 'dd/MM/yyyy') : 'N/A'}
-                                <span className="text-xs text-gray-500 ml-2">
-                                    ({new Date().getFullYear() - new Date(child.date_of_birth).getFullYear()} anos)
-                                </span>
+                                {child.date_of_birth && (
+                                    <span className="text-xs text-gray-500 ml-2">
+                                        ({new Date().getFullYear() - new Date(child.date_of_birth).getFullYear()} anos)
+                                    </span>
+                                )}
                             </span>
                         </div>
                         <div>

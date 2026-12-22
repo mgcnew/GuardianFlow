@@ -10,12 +10,13 @@ import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import clsx from 'clsx';
 import { ActiveReparations } from '../components/dashboard/ActiveReparations';
+import type { ActiveMedication, Child } from '../types/models';
 
 export function Dashboard() {
     const { user, profile, signOut } = useAuth();
     const [showMedSummary, setShowMedSummary] = useState(false);
     const [showJudicialSummary, setShowJudicialSummary] = useState(false);
-    const [medToConfirm, setMedToConfirm] = useState<any | null>(null);
+    const [medToConfirm, setMedToConfirm] = useState<ActiveMedication | null>(null);
 
     const { data: dashboardData, isLoading, isError, error } = useQuery({
         queryKey: ['dashboardData', user?.id, profile?.organization_id],
@@ -92,7 +93,7 @@ export function Dashboard() {
                         urgentChildren: children?.filter(c => c.status === 'urgent').length || 0,
                         judicialCount: judicialOrders.length,
                         medsCount: activeMeds.length,
-                        capacity: (orgData as any)?.capacity || 16
+                        capacity: orgData?.capacity || 16
                     },
                     activeMeds,
                     judicialOrders,
@@ -201,7 +202,7 @@ export function Dashboard() {
                     Não conseguimos carregar os dados do seu dashboard. Verifique sua conexão ou se as tabelas foram criadas no Supabase.
                 </p>
                 <div className="bg-red-50 dark:bg-red-900/20 p-3 rounded-lg mb-6 text-xs text-red-700 dark:text-red-300 font-mono break-all">
-                    {(error as any)?.message || 'Erro desconhecido'}
+                    {error?.message || 'Erro desconhecido'}
                 </div>
                 <button
                     onClick={() => window.location.reload()}
@@ -302,7 +303,7 @@ export function Dashboard() {
                             {activeMeds.length === 0 ? (
                                 <p className="text-center py-8 text-text-secondary dark:text-gray-500 font-medium">Nenhum medicamento ativo registrado.</p>
                             ) : (
-                                activeMeds.map((m: any) => (
+                                activeMeds.map((m: ActiveMedication) => (
                                     <div key={m.id} className="p-4 bg-gray-50 dark:bg-gray-900/40 rounded-2xl border border-gray-100 dark:border-gray-800 shadow-sm">
                                         <div className="flex items-start justify-between mb-3">
                                             <div className="flex items-center gap-2">
@@ -421,7 +422,7 @@ export function Dashboard() {
                             {judicialOrders.length === 0 ? (
                                 <p className="text-center py-8 text-text-secondary dark:text-gray-500 font-medium">Nenhuma ordem judicial ativa registrada.</p>
                             ) : (
-                                judicialOrders.map((c: any) => (
+                                judicialOrders.map((c: Child) => (
                                     <div key={c.id} className="p-3 bg-gray-50 dark:bg-gray-800/50 rounded-2xl border border-gray-100 dark:border-gray-700 flex items-center justify-between">
                                         <div>
                                             <p className="text-sm font-black text-text-main dark:text-white uppercase tracking-tight">{c.full_name}</p>

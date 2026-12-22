@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
@@ -8,6 +8,7 @@ import { AddProfessionalModal } from '../components/settings/AddProfessionalModa
 import { PermissionsSettings } from '../components/settings/PermissionsSettings';
 import { ActivityLogs } from '../components/settings/ActivityLogs';
 import { useLogger } from '../hooks/useLogger';
+import type { Invite, StaffMember } from '../types/models';
 
 interface OrgData {
     name: string;
@@ -25,12 +26,45 @@ interface OrgData {
     description: string;
 }
 
+async function fetchUnitData(organizationId: string) {
+    const { data: org } = await supabase
+        .from('organizations')
+        .select('*')
+        .eq('id', organizationId)
+        .single();
+
+    const { data: team } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('organization_id', organizationId);
+
+    const { data: invites } = await supabase
+        .from('invites')
+        .select('*')
+        .eq('organization_id', organizationId)
+        .eq('status', 'pending');
+
+    const { count: childrenCount } = await supabase
+        .from('children')
+        .select('*', { count: 'exact', head: true })
+        .eq('organization_id', organizationId);
+
+    const { count: staffCount } = await supabase
+        .from('profiles')
+        .select('*', { count: 'exact', head: true })
+        .eq('organization_id', organizationId);
+
+    return { org, team, invites, stats: { children: childrenCount || 0, staff: staffCount || 0 } };
+}
+
+type SettingsTab = 'unit' | 'team' | 'permissions' | 'logs';
+
 export function UnitSettings() {
     const { profile, refreshOrganization } = useAuth();
     const { logAction } = useLogger();
     const { toast } = useToast();
     const [searchParams, setSearchParams] = useSearchParams();
-    const [activeTab, setActiveTab] = useState<'unit' | 'team' | 'permissions' | 'logs'>((searchParams.get('tab') as any) || 'unit');
+    const [activeTab, setActiveTab] = useState<SettingsTab>((searchParams.get('tab') as SettingsTab | null) || 'unit');
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [saved, setSaved] = useState(false);
@@ -52,77 +86,43 @@ export function UnitSettings() {
     });
 
     const [stats, setStats] = useState({ children: 0, staff: 0 });
-    const [team, setTeam] = useState<any[]>([]);
-    const [invites, setInvites] = useState<any[]>([]);
+    const [team, setTeam] = useState<StaffMember[]>([]);
+    const [invites, setInvites] = useState<Invite[]>([]);
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
 
-    async function loadData() {
-        if (!profile?.organization_id) { setLoading(false); return; }
+    const organizationId = profile?.organization_id;
 
-        // Load organization data
-        const { data: org } = await supabase
-            .from('organizations')
-            .select('*')
-            .eq('id', profile!.organization_id!)
-            .single();
+    const loadData = useCallback(() => {
+        if (!organizationId) return;
 
-        if (org) {
-            setForm({
-                name: org.name || '',
-                phone: (org as any).phone || '',
-                email: (org as any).email || '',
-                address: (org as any).address || '',
-                city: (org as any).city || '',
-                state: (org as any).state || '',
-                cep: (org as any).cep || '',
-                cnpj: (org as any).cnpj || '',
-                responsible_name: (org as any).responsible_name || '',
-                capacity: (org as any).capacity?.toString() || '',
-                logo_url: (org as any).logo_url || '',
-                website: (org as any).website || '',
-                description: (org as any).description || '',
-            });
-        }
-
-        // Load team members
-        const { data: teamData } = await supabase
-            .from('profiles')
-            .select('*')
-            .eq('organization_id', profile!.organization_id!);
-
-        if (teamData) setTeam(teamData);
-
-        // Load pending invites
-        const { data: inviteData } = await supabase
-            .from('invites')
-            .select('*')
-            .eq('organization_id', profile!.organization_id!)
-            .eq('status', 'pending');
-
-        if (inviteData) setInvites(inviteData);
-
-        // Count children and staff
-        const { count: childrenCount } = await supabase
-            .from('children')
-            .select('*', { count: 'exact', head: true })
-            .eq('organization_id', profile!.organization_id!);
-
-        const { count: staffCount } = await supabase
-            .from('profiles')
-            .select('*', { count: 'exact', head: true })
-            .eq('organization_id', profile!.organization_id!);
-
-        setStats({
-            children: childrenCount || 0,
-            staff: staffCount || 0,
+        fetchUnitData(organizationId).then(({ org, team, invites, stats }) => {
+            if (org) {
+                setForm({
+                    name: org.name || '',
+                    phone: org.phone || '',
+                    email: org.email || '',
+                    address: org.address || '',
+                    city: org.city || '',
+                    state: org.state || '',
+                    cep: org.cep || '',
+                    cnpj: org.cnpj || '',
+                    responsible_name: org.responsible_name || '',
+                    capacity: org.capacity?.toString() || '',
+                    logo_url: org.logo_url || '',
+                    website: org.website || '',
+                    description: org.description || '',
+                });
+            }
+            if (team) setTeam(team);
+            if (invites) setInvites(invites);
+            setStats(stats);
+            setLoading(false);
         });
-
-        setLoading(false);
-    }
+    }, [organizationId]);
 
     useEffect(() => {
         loadData();
-    }, [profile?.organization_id]);
+    }, [loadData]);
 
     const handleSave = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -168,7 +168,7 @@ export function UnitSettings() {
         setForm(prev => ({ ...prev, [field]: value }));
     };
 
-    if (loading) {
+    if (loading && organizationId) {
         return (
             <div className="flex items-center justify-center h-64">
                 <div className="animate-spin rounded-full h-8 w-8 border-2 border-primary border-t-transparent"></div>

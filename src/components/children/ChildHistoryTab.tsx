@@ -1,11 +1,14 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '../../lib/supabase';
+import type { CalendarEvent, Child, ChildDocument, ChildEntry, ChildGoal, EntryMetadata, LogRecord, MedicationRecord, Reparation } from '../../types/models';
 
 interface ChildHistoryTabProps {
     childId: string;
-    child: any;
+    child: Child;
 }
+
+type TimelineMetadata = EntryMetadata & Partial<Pick<Reparation, 'notes' | 'start_time' | 'end_time' | 'type'>>;
 
 interface TimelineEvent {
     id: string;
@@ -17,25 +20,28 @@ interface TimelineEvent {
     description: string;
     category: string;
     date: string;
-    mood?: string;
-    urgency?: string;
-    status?: string;
+    mood?: string | null;
+    urgency?: string | null;
+    status?: string | null;
     author?: string;
-    referral?: string;
+    referral?: string | null;
     type?: string;
-    metadata?: any;
+    metadata?: TimelineMetadata | null;
 }
+
+/** Referência estável para não recalcular os `useMemo` enquanto os dados carregam. */
+const NO_ROWS: never[] = [];
 
 type FilterCategory = 'all' | 'entry' | 'log' | 'event' | 'medication' | 'document' | 'goal' | 'reparacao';
 
 // ─── Score calculation ────────────────────────────────────────
 function computeProfileScore(
-    entries: any[],
-    logs: any[],
-    events: any[],
-    medications: any[],
-    goals: any[],
-    child: any
+    entries: ChildEntry[],
+    logs: LogRecord[],
+    events: CalendarEvent[],
+    medications: MedicationRecord[],
+    goals: ChildGoal[],
+    child: Child
 ) {
     const scores: Record<string, { value: number; max: number; label: string; icon: string }> = {
         behavior: { value: 0, max: 100, label: 'Comportamento', icon: 'sentiment_satisfied' },
@@ -144,7 +150,7 @@ function getScoreColor(score: number) {
 }
 
 // ─── Helpers ────────────────────────────────────────
-function mapEntryToTimeline(entry: any): TimelineEvent {
+function mapEntryToTimeline(entry: ChildEntry): TimelineEvent {
     const typeMap: Record<string, { icon: string; iconColor: string; bgColor: string; cat: string }> = {
         diary: { icon: 'edit_note', iconColor: 'text-blue-500', bgColor: 'bg-blue-50 dark:bg-blue-900/20', cat: 'Diário' },
         psychological: { icon: 'psychology', iconColor: 'text-purple-500', bgColor: 'bg-purple-50 dark:bg-purple-900/20', cat: 'Evolução Psicológica' },
@@ -171,7 +177,7 @@ function mapEntryToTimeline(entry: any): TimelineEvent {
     };
 }
 
-function mapLogToTimeline(log: any): TimelineEvent {
+function mapLogToTimeline(log: LogRecord): TimelineEvent {
     const catMap: Record<string, { icon: string; iconColor: string; bgColor: string; label: string }> = {
         behavior: { icon: 'emoji_emotions', iconColor: 'text-amber-500', bgColor: 'bg-amber-50 dark:bg-amber-900/20', label: 'Comportamento' },
         health: { icon: 'medical_services', iconColor: 'text-red-500', bgColor: 'bg-red-50 dark:bg-red-900/20', label: 'Saúde' },
@@ -194,7 +200,7 @@ function mapLogToTimeline(log: any): TimelineEvent {
     };
 }
 
-function mapEventToTimeline(event: any): TimelineEvent {
+function mapEventToTimeline(event: CalendarEvent): TimelineEvent {
     const typeMap: Record<string, { icon: string; iconColor: string; bgColor: string; label: string }> = {
         medical: { icon: 'local_hospital', iconColor: 'text-red-500', bgColor: 'bg-red-50 dark:bg-red-900/20', label: 'Médico' },
         vaccine: { icon: 'vaccines', iconColor: 'text-green-500', bgColor: 'bg-green-50 dark:bg-green-900/20', label: 'Vacina' },
@@ -217,7 +223,7 @@ function mapEventToTimeline(event: any): TimelineEvent {
     };
 }
 
-function mapMedicationToTimeline(med: any): TimelineEvent {
+function mapMedicationToTimeline(med: MedicationRecord): TimelineEvent {
     return {
         id: `med-${med.id}`,
         source: 'medication',
@@ -232,7 +238,7 @@ function mapMedicationToTimeline(med: any): TimelineEvent {
     };
 }
 
-function mapDocumentToTimeline(doc: any): TimelineEvent {
+function mapDocumentToTimeline(doc: ChildDocument): TimelineEvent {
     const typeLabels: Record<string, string> = {
         rg: 'RG', cpf: 'CPF', birth_certificate: 'Certidão de Nascimento',
         vaccine_card: 'Cartão de Vacina', medical_report: 'Laudo Médico',
@@ -251,7 +257,7 @@ function mapDocumentToTimeline(doc: any): TimelineEvent {
     };
 }
 
-function mapGoalToTimeline(goal: any): TimelineEvent {
+function mapGoalToTimeline(goal: ChildGoal): TimelineEvent {
     const statusMap: Record<string, { icon: string; label: string }> = {
         pending: { icon: 'pending', label: 'Pendente' },
         in_progress: { icon: 'trending_up', label: 'Em Progresso' },
@@ -272,7 +278,7 @@ function mapGoalToTimeline(goal: any): TimelineEvent {
     };
 }
 
-function mapReparationToTimeline(rep: any): TimelineEvent {
+function mapReparationToTimeline(rep: Reparation): TimelineEvent {
     const typeMap: Record<string, { icon: string; label: string }> = {
         tv_restriction: { icon: 'tv_off', label: 'Privação de TV/Eletrônicos' },
         outing_restriction: { icon: 'block', label: 'Restrição de Saída' },
@@ -315,6 +321,10 @@ function formatDate(dateStr: string) {
     if (diffHours < 24) return `${diffHours}h atrás`;
     if (diffDays < 7) return `${diffDays}d atrás`;
     return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+
+function formatDateTime(dateStr?: string) {
+    return dateStr ? new Date(dateStr).toLocaleString('pt-BR') : '—';
 }
 
 function formatFullDate(dateStr: string) {
@@ -390,13 +400,13 @@ export function ChildHistoryTab({ childId, child }: ChildHistoryTabProps) {
         return () => window.removeEventListener('resize', checkScroll);
     }, [data]);
 
-    const entries = data?.entries || [];
-    const logs = data?.logs || [];
-    const events = data?.events || [];
-    const medications = data?.medications || [];
-    const documents = data?.documents || [];
-    const goals = data?.goals || [];
-    const reparations = data?.reparations || [];
+    const entries: ChildEntry[] = data?.entries ?? NO_ROWS;
+    const logs: LogRecord[] = data?.logs ?? NO_ROWS;
+    const events: CalendarEvent[] = data?.events ?? NO_ROWS;
+    const medications: MedicationRecord[] = data?.medications ?? NO_ROWS;
+    const documents: ChildDocument[] = data?.documents ?? NO_ROWS;
+    const goals: ChildGoal[] = data?.goals ?? NO_ROWS;
+    const reparations: Reparation[] = data?.reparations ?? NO_ROWS;
 
     // Build unified timeline
     const timeline = useMemo(() => {
@@ -411,7 +421,7 @@ export function ChildHistoryTab({ childId, child }: ChildHistoryTabProps) {
         ];
         all.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
         return all;
-    }, [entries, logs, events, medications, documents, goals]);
+    }, [entries, logs, events, medications, documents, goals, reparations]);
 
     // Compute profile score
     const profileScore = useMemo(() => {
@@ -696,11 +706,11 @@ export function ChildHistoryTab({ childId, child }: ChildHistoryTabProps) {
                                                         {/* Detailed Metadata for specific types */}
                                                         {event.source === 'entry' && event.type === 'psychological' && event.metadata && (
                                                             <div className="grid grid-cols-2 gap-2">
-                                                                {['mood', 'sleep', 'appetite', 'attention'].map(key => (
-                                                                    event.metadata[key] && (
+                                                                {(['mood', 'sleep', 'appetite', 'attention'] as const).map(key => (
+                                                                    event.metadata?.[key] && (
                                                                         <div key={key} className="bg-white/40 dark:bg-black/20 p-2 rounded-lg">
                                                                             <span className="text-[10px] font-black uppercase text-text-secondary block">{key === 'mood' ? 'Humor' : key === 'sleep' ? 'Sono' : key === 'appetite' ? 'Apetite' : 'Atenção'}</span>
-                                                                            <span className="text-xs font-bold">{event.metadata[key]}</span>
+                                                                            <span className="text-xs font-bold">{event.metadata?.[key]}</span>
                                                                         </div>
                                                                     )
                                                                 ))}
@@ -712,7 +722,7 @@ export function ChildHistoryTab({ childId, child }: ChildHistoryTabProps) {
                                                                 <span className="text-[10px] font-black uppercase text-text-secondary">Engajamento Escolar</span>
                                                                 <div className="flex gap-1">
                                                                     {[1, 2, 3, 4, 5].map(star => (
-                                                                        <span key={star} className={`material-symbols-outlined text-sm ${star <= (event.metadata.engagement || 0) ? 'text-amber-500 fill-1' : 'text-gray-300'}`}>star</span>
+                                                                        <span key={star} className={`material-symbols-outlined text-sm ${star <= (event.metadata?.engagement || 0) ? 'text-amber-500 fill-1' : 'text-gray-300'}`}>star</span>
                                                                     ))}
                                                                 </div>
                                                             </div>
@@ -724,11 +734,11 @@ export function ChildHistoryTab({ childId, child }: ChildHistoryTabProps) {
                                                                 <div className="grid grid-cols-2 gap-2">
                                                                     <div className="bg-white/40 dark:bg-black/20 p-2 rounded-lg">
                                                                         <span className="text-[10px] font-black uppercase text-text-secondary block">Início</span>
-                                                                        <span className="text-xs font-bold">{new Date(event.metadata.start_time).toLocaleString('pt-BR')}</span>
+                                                                        <span className="text-xs font-bold">{formatDateTime(event.metadata.start_time)}</span>
                                                                     </div>
                                                                     <div className="bg-white/40 dark:bg-black/20 p-2 rounded-lg">
                                                                         <span className="text-[10px] font-black uppercase text-text-secondary block">Término Previsto</span>
-                                                                        <span className="text-xs font-bold">{new Date(event.metadata.end_time).toLocaleString('pt-BR')}</span>
+                                                                        <span className="text-xs font-bold">{formatDateTime(event.metadata.end_time)}</span>
                                                                     </div>
                                                                 </div>
                                                                 {event.metadata.notes && (

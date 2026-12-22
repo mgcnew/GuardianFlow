@@ -8,6 +8,7 @@ import { DocumentUploadManager } from './DocumentUploadManager';
 import { createNotification } from '../../lib/notifications';
 import { useLogger } from '../../hooks/useLogger';
 import { useToast } from '../../contexts/ToastContext';
+import { getErrorMessage } from '../../lib/errors';
 
 interface AddChildModalProps {
     isOpen: boolean;
@@ -132,7 +133,7 @@ export function AddChildModal({ isOpen, onClose }: AddChildModalProps) {
 
     if (!isOpen) return null;
 
-    const updateField = (field: string, value: any) => {
+    const updateField = (field: keyof typeof formData, value: string | number | boolean) => {
         setFormData(prev => ({ ...prev, [field]: value }));
     };
 
@@ -250,9 +251,9 @@ export function AddChildModal({ isOpen, onClose }: AddChildModalProps) {
             queryClient.invalidateQueries({ queryKey: ['dashboardData'] });
             onClose();
             resetForm();
-        } catch (error: any) {
+        } catch (error) {
             console.error(error);
-            toast('Erro ao salvar: ' + error.message, 'error');
+            toast('Erro ao salvar: ' + getErrorMessage(error), 'error');
         } finally {
             setLoading(false);
         }

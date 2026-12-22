@@ -10,12 +10,13 @@ import clsx from 'clsx';
 import { StatCard } from '../components/dashboard/StatCard';
 import { MaintenanceTaskModal } from '../components/operational/MaintenanceTaskModal';
 import { MaintenanceTaskCard, MaintenanceListItem } from '../components/operational/MaintenanceTasks';
+import type { MaintenanceTask } from '../types/models';
 
 type OperationalTab = 'agenda' | 'tasks' | 'history';
 
 // --- Sub-components (Memoized) ---
 
-const AgendaView = memo(({ tasks, onEdit }: { tasks: any[], onEdit: (t: any) => void }) => (
+const AgendaView = memo(({ tasks, onEdit }: { tasks: MaintenanceTask[], onEdit: (t: MaintenanceTask) => void }) => (
     <div className="space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-400">
         <div className="flex items-center justify-between">
             <h2 className="text-lg font-black text-text-main dark:text-white uppercase tracking-widest flex items-center gap-2">
@@ -51,7 +52,7 @@ const AgendaView = memo(({ tasks, onEdit }: { tasks: any[], onEdit: (t: any) => 
     </div>
 ));
 
-const TasksListView = memo(({ tasks, title, emptyMessage, onEdit, icon }: { tasks: any[], title: string, emptyMessage: string, onEdit: (t: any) => void, icon?: string }) => (
+const TasksListView = memo(({ tasks, title, emptyMessage, onEdit, icon }: { tasks: MaintenanceTask[], title: string, emptyMessage: string, onEdit: (t: MaintenanceTask) => void, icon?: string }) => (
     <div className="bg-white dark:bg-surface-dark rounded-3xl border border-border-light dark:border-gray-800 shadow-sm overflow-hidden min-h-[400px] animate-in fade-in slide-in-from-bottom-2 duration-400">
         <div className="p-6 border-b border-border-light dark:border-gray-800 flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -88,7 +89,7 @@ export function OperationalDashboard() {
     const { profile } = useAuth();
     const [activeTab, setActiveTab] = useState<OperationalTab>('agenda');
     const [isModalOpen, setIsModalOpen] = useState(false);
-    const [selectedTask, setSelectedTask] = useState<any>(null);
+    const [selectedTask, setSelectedTask] = useState<MaintenanceTask | null>(null);
 
     const { data: maintenanceData, isLoading, isError, isFetching } = useQuery({
         queryKey: ['maintenanceTasks', profile?.organization_id],
@@ -130,7 +131,7 @@ export function OperationalDashboard() {
         };
     }, [maintenanceData]);
 
-    const handleEditTask = (task: any) => {
+    const handleEditTask = (task: MaintenanceTask) => {
         setSelectedTask(task);
         setIsModalOpen(true);
     };

@@ -2,8 +2,9 @@ import { memo } from 'react';
 import { format, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import clsx from 'clsx';
+import type { MaintenanceTask } from '../../types/models';
 
-export const MaintenanceTaskCard = memo(({ task, onEdit }: { task: any, onEdit: (t: any) => void }) => {
+export const MaintenanceTaskCard = memo(({ task, onEdit }: { task: MaintenanceTask, onEdit: (t: MaintenanceTask) => void }) => {
     const isUrgent = task.task_type === 'corrective';
 
     return (
@@ -56,7 +57,7 @@ export const MaintenanceTaskCard = memo(({ task, onEdit }: { task: any, onEdit: 
                     <span className="material-symbols-outlined text-base">location_on</span>
                     {task.location}
                 </div>
-                {task.materials_used?.length > 0 && (
+                {task.materials_used && task.materials_used.length > 0 && (
                     <div className="flex items-center gap-1.5 text-primary">
                         <span className="material-symbols-outlined text-base">inventory_2</span>
                         {task.materials_used.length} {task.materials_used.length === 1 ? 'Item' : 'Itens'}
@@ -78,7 +79,7 @@ export const MaintenanceTaskCard = memo(({ task, onEdit }: { task: any, onEdit: 
     );
 });
 
-export const MaintenanceListItem = memo(({ task, onEdit }: { task: any, onEdit: (t: any) => void }) => {
+export const MaintenanceListItem = memo(({ task, onEdit }: { task: MaintenanceTask, onEdit: (t: MaintenanceTask) => void }) => {
     const isUrgent = task.task_type === 'corrective';
 
     return (

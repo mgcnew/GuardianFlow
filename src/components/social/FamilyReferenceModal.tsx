@@ -1,10 +1,12 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLogger } from '../../hooks/useLogger';
 import clsx from 'clsx';
+import { useOnChange } from '../../hooks/useOnChange';
+import type { FamilyReference } from '../../types/models';
 
 interface FamilyReferenceModalProps {
     isOpen: boolean;
@@ -129,7 +131,7 @@ export function FamilyReferenceModal({ isOpen, onClose, childId, childName }: Fa
         setEditingId(null);
     };
 
-    const startEdit = (ref: any) => {
+    const startEdit = (ref: FamilyReference) => {
         setForm({
             full_name: ref.full_name, relationship: ref.relationship, phone: ref.phone || '',
             address: ref.address || '', city: ref.city || '', notes: ref.notes || '',
@@ -140,7 +142,7 @@ export function FamilyReferenceModal({ isOpen, onClose, childId, childName }: Fa
         setView('form');
     };
 
-    useEffect(() => { if (!isOpen) { resetForm(); setView('list'); } }, [isOpen]);
+    useOnChange([isOpen], () => { if (!isOpen) { resetForm(); setView('list'); } });
 
     if (!isOpen) return null;
 
@@ -192,7 +194,7 @@ export function FamilyReferenceModal({ isOpen, onClose, childId, childName }: Fa
                                         Cadastrar Primeira Referência
                                     </button>
                                 </div>
-                            ) : (references || []).map((ref: any) => {
+                            ) : (references || []).map((ref: FamilyReference) => {
                                 const bond = bondQ(ref.bond_quality);
                                 return (
                                     <div key={ref.id} className="p-5 hover:bg-gray-50/50 dark:hover:bg-gray-800/30 transition-colors group">

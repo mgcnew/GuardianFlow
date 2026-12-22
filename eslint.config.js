@@ -6,7 +6,8 @@ import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist']),
+  // .temp_ag_kit é um kit de terceiros com projeto e configuração próprios
+  globalIgnores(['dist', '.temp_ag_kit']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [

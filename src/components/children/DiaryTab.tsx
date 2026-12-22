@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastContext';
 import clsx from 'clsx';
+import type { ChildEntry } from '../../types/models';
 
 interface DiaryTabProps {
     childId: string;
@@ -76,14 +77,14 @@ export function DiaryTab({ childId }: DiaryTabProps) {
             setForm({ category: 'general', title: '', content: '', mood: '', urgency: 'low' });
             setIsFormOpen(false);
         },
-        onError: (err: any) => toast('Erro ao salvar: ' + err.message, 'error'),
+        onError: (err) => toast('Erro ao salvar: ' + err.message, 'error'),
     });
 
     const filteredEntries = (entries || []).filter(
-        (e: any) => filterCategory === 'all' || e.category === filterCategory
+        (e: ChildEntry) => filterCategory === 'all' || e.category === filterCategory
     );
 
-    const getCategoryMeta = (cat: string) =>
+    const getCategoryMeta = (cat?: string | null) =>
         CATEGORY_OPTIONS.find((c) => c.id === cat) || CATEGORY_OPTIONS[0];
 
     const formatDate = (dateStr: string) => {
@@ -278,7 +279,7 @@ export function DiaryTab({ childId }: DiaryTabProps) {
                 </div>
             ) : (
                 <div className="relative pl-6 border-l-2 border-gray-200 dark:border-gray-800 space-y-6">
-                    {filteredEntries.map((entry: any) => {
+                    {filteredEntries.map((entry: ChildEntry) => {
                         const catMeta = getCategoryMeta(entry.category);
                         const moodEmoji = MOOD_OPTIONS.find((m) => m.value === entry.mood)?.emoji;
                         return (

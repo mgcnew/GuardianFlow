@@ -2,13 +2,14 @@ import { format, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import clsx from 'clsx';
 import { createPortal } from 'react-dom';
+import type { CalendarEvent } from '../../types/models';
 
 interface DayDetailsModalProps {
     isOpen: boolean;
     onClose: () => void;
     date: Date;
-    events: any[];
-    onEditEvent: (event: any) => void;
+    events: CalendarEvent[];
+    onEditEvent: (event: CalendarEvent) => void;
     onCreateEvent: () => void;
 }
 

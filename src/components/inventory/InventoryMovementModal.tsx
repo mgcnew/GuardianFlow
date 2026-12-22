@@ -6,11 +6,12 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useLogger } from '../../hooks/useLogger';
 import { useToast } from '../../contexts/ToastContext';
 import clsx from 'clsx';
+import type { InventoryItem } from '../../types/models';
 
 interface InventoryMovementModalProps {
     isOpen: boolean;
     onClose: () => void;
-    items: any[];
+    items: InventoryItem[];
     type: 'in' | 'out';
 }
 

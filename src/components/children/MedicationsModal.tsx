@@ -1,10 +1,11 @@
 import { MedicationsManager } from './MedicationsManager';
 import { createPortal } from 'react-dom';
+import type { Child } from '../../types/models';
 
 interface MedicationsModalProps {
     isOpen: boolean;
     onClose: () => void;
-    child: any;
+    child: Child | null;
 }
 
 export function MedicationsModal({ isOpen, onClose, child }: MedicationsModalProps) {

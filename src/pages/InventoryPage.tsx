@@ -11,8 +11,16 @@ import clsx from 'clsx';
 import { InventoryItemModal } from '../components/inventory/InventoryItemModal';
 import { InventoryMovementModal } from '../components/inventory/InventoryMovementModal';
 import { InventoryRequestModal } from '../components/inventory/InventoryRequestModal';
+import type { InventoryItem, InventoryMovement, InventoryRequest } from '../types/models';
 
 type DashboardTab = 'overview' | 'stock' | 'movements' | 'requests';
+
+interface InventoryData {
+    items: InventoryItem[];
+    movements: InventoryMovement[];
+    requests: InventoryRequest[];
+    stats: { totalItems: number; lowStock: number; pendingRequests: number };
+}
 
 export function InventoryPage() {
     const { profile } = useAuth();
@@ -22,7 +30,7 @@ export function InventoryPage() {
 
     // Modal States
     const [isItemModalOpen, setIsItemModalOpen] = useState(false);
-    const [selectedItem, setSelectedItem] = useState<any>(null);
+    const [selectedItem, setSelectedItem] = useState<InventoryItem | null>(null);
     const [isMovementModalOpen, setIsMovementModalOpen] = useState(false);
     const [movementType, setMovementType] = useState<'in' | 'out'>('out');
     const [isRequestModalOpen, setIsRequestModalOpen] = useState(false);
@@ -49,8 +57,8 @@ export function InventoryPage() {
                 requests,
                 stats: {
                     totalItems: items.length,
-                    lowStock: items.filter((i: any) => Number(i.quantity) <= Number(i.min_quantity)).length,
-                    pendingRequests: requests.filter((r: any) => r.status === 'pending').length,
+                    lowStock: items.filter((i: InventoryItem) => Number(i.quantity) <= Number(i.min_quantity)).length,
+                    pendingRequests: requests.filter((r: InventoryRequest) => r.status === 'pending').length,
                 }
             };
         },
@@ -194,7 +202,7 @@ export function InventoryPage() {
 
             {/* Content Based on Tab */}
             {activeTab === 'overview' && <OverviewTab data={dashboardData} />}
-            {activeTab === 'stock' && <StockTab data={dashboardData} onEdit={(item: any) => { setSelectedItem(item); setIsItemModalOpen(true); }} onNew={() => { setSelectedItem(null); setIsItemModalOpen(true); }} />}
+            {activeTab === 'stock' && <StockTab data={dashboardData} onEdit={(item: InventoryItem) => { setSelectedItem(item); setIsItemModalOpen(true); }} onNew={() => { setSelectedItem(null); setIsItemModalOpen(true); }} />}
             {activeTab === 'movements' && <MovementsTab data={dashboardData} />}
             {activeTab === 'requests' && <RequestsTab data={dashboardData} onResolve={(id, status) => resolveRequestMutation.mutate({ id, status })} />}
 
@@ -219,8 +227,8 @@ export function InventoryPage() {
 }
 
 /* ==================== OVERVIEW TAB ==================== */
-function OverviewTab({ data }: { data: any }) {
-    const lowStockItems = data.items.filter((i: any) => Number(i.quantity) <= Number(i.min_quantity));
+function OverviewTab({ data }: { data: InventoryData }) {
+    const lowStockItems = data.items.filter((i: InventoryItem) => Number(i.quantity) <= Number(i.min_quantity));
 
     return (
         <div className="space-y-6 animate-in fade-in duration-300">
@@ -269,7 +277,7 @@ function OverviewTab({ data }: { data: any }) {
                                 <span className="material-symbols-outlined text-green-500 text-4xl mb-2 block">check_circle</span>
                                 <p className="text-sm text-text-secondary dark:text-gray-500 font-medium">Estoque em dia!</p>
                             </div>
-                        ) : lowStockItems.map((item: any) => {
+                        ) : lowStockItems.map((item: InventoryItem) => {
                             const percent = item.min_quantity > 0 ? Math.max(0, Math.min(100, (item.quantity / item.min_quantity) * 100)) : 0;
                             return (
                                 <div key={item.id} className="p-4 hover:bg-gray-50/50 dark:hover:bg-gray-800/30 transition-colors">
@@ -305,7 +313,7 @@ function OverviewTab({ data }: { data: any }) {
                                 <span className="material-symbols-outlined text-gray-300 dark:text-gray-600 text-4xl mb-2 block">inbox</span>
                                 <p className="text-sm text-text-secondary dark:text-gray-500">Nenhum pedido recente.</p>
                             </div>
-                        ) : data.requests.slice(0, 5).map((req: any) => (
+                        ) : data.requests.slice(0, 5).map((req: InventoryRequest) => (
                             <div key={req.id} className="p-4 hover:bg-gray-50/50 dark:hover:bg-gray-800/30 transition-colors">
                                 <div className="flex justify-between items-start mb-1">
                                     <div className="flex items-center gap-2">
@@ -331,13 +339,13 @@ function OverviewTab({ data }: { data: any }) {
 }
 
 /* ==================== STOCK TAB ==================== */
-function StockTab({ data, onEdit, onNew }: { data: any; onEdit: (i: any) => void; onNew: () => void }) {
+function StockTab({ data, onEdit, onNew }: { data: InventoryData; onEdit: (i: InventoryItem) => void; onNew: () => void }) {
     const [search, setSearch] = useState('');
     const [categoryFilter, setCategoryFilter] = useState('all');
 
-    const categories = Array.from(new Set(data.items.map((i: any) => i.category)));
+    const categories = Array.from(new Set<string>(data.items.map((i: InventoryItem) => i.category)));
 
-    const filtered = data.items.filter((item: any) => {
+    const filtered = data.items.filter((item: InventoryItem) => {
         const matchSearch = item.name.toLowerCase().includes(search.toLowerCase());
         const matchCat = categoryFilter === 'all' || item.category === categoryFilter;
         return matchSearch && matchCat;
@@ -364,7 +372,7 @@ function StockTab({ data, onEdit, onNew }: { data: any; onEdit: (i: any) => void
                         <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}
                             className="px-3 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-100 dark:border-gray-700 rounded-xl text-sm font-medium outline-none focus:border-primary/50">
                             <option value="all">Categorias</option>
-                            {categories.map((c: any) => <option key={c} value={c}>{c}</option>)}
+                            {categories.map((c: string) => <option key={c} value={c}>{c}</option>)}
                         </select>
                     </div>
                 </div>
@@ -382,7 +390,7 @@ function StockTab({ data, onEdit, onNew }: { data: any; onEdit: (i: any) => void
                         <tbody className="divide-y divide-gray-50 dark:divide-gray-800">
                             {filtered.length === 0 ? (
                                 <tr><td colSpan={5} className="px-6 py-12 text-center text-text-secondary text-sm font-medium">Nenhum item encontrado no banco de dados.</td></tr>
-                            ) : filtered.map((item: any) => {
+                            ) : filtered.map((item: InventoryItem) => {
                                 const isLowStock = Number(item.quantity) <= Number(item.min_quantity);
                                 return (
                                     <tr key={item.id} className="group hover:bg-gray-50/50 dark:hover:bg-gray-900/50 transition-colors">
@@ -419,7 +427,7 @@ function StockTab({ data, onEdit, onNew }: { data: any; onEdit: (i: any) => void
 }
 
 /* ==================== MOVEMENTS TAB ==================== */
-function MovementsTab({ data }: { data: any }) {
+function MovementsTab({ data }: { data: InventoryData }) {
     return (
         <div className="space-y-4 animate-in fade-in duration-300">
             <div className="bg-white dark:bg-surface-dark rounded-3xl border border-border-light dark:border-gray-800 shadow-sm overflow-hidden">
@@ -442,7 +450,7 @@ function MovementsTab({ data }: { data: any }) {
                         <tbody className="divide-y divide-gray-50 dark:divide-gray-800">
                             {data.movements.length === 0 ? (
                                 <tr><td colSpan={5} className="px-6 py-12 text-center text-text-secondary text-sm">Ainda não há registros de movimentação.</td></tr>
-                            ) : data.movements.map((mov: any) => (
+                            ) : data.movements.map((mov: InventoryMovement) => (
                                 <tr key={mov.id} className="hover:bg-gray-50/50 dark:hover:bg-gray-900/50 transition-colors">
                                     <td className="px-6 py-4">
                                         <p className="text-xs font-bold text-text-main dark:text-white">{format(parseISO(mov.created_at), 'dd/MM/yy')}</p>
@@ -480,7 +488,7 @@ function MovementsTab({ data }: { data: any }) {
 }
 
 /* ==================== REQUESTS TAB ==================== */
-function RequestsTab({ data, onResolve }: { data: any; onResolve: (id: string, status: string) => void }) {
+function RequestsTab({ data, onResolve }: { data: InventoryData; onResolve: (id: string, status: string) => void }) {
     return (
         <div className="space-y-4 animate-in fade-in duration-300">
             <div className="bg-white dark:bg-surface-dark rounded-3xl border border-border-light dark:border-gray-800 shadow-sm overflow-hidden">
@@ -495,7 +503,7 @@ function RequestsTab({ data, onResolve }: { data: any; onResolve: (id: string, s
                             <span className="material-symbols-outlined text-gray-300 dark:text-gray-600 text-5xl mb-3 block">inbox</span>
                             <p className="text-sm text-text-secondary dark:text-gray-500 font-medium">Nenhum pedido registrado.</p>
                         </div>
-                    ) : data.requests.map((req: any) => (
+                    ) : data.requests.map((req: InventoryRequest) => (
                         <div key={req.id} className="p-5 hover:bg-gray-50/50 dark:hover:bg-gray-900/50 transition-colors flex flex-col md:flex-row md:items-center gap-4">
                             <div className="flex-1">
                                 <div className="flex items-center gap-2 mb-1">

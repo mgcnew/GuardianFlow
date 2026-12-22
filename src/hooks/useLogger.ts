@@ -1,10 +1,11 @@
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
+import type { Metadata } from '../types/models';
 
 export function useLogger() {
     const { user, profile } = useAuth();
 
-    const logAction = async (action: string, entityType: string, entityId?: string, details?: any) => {
+    const logAction = async (action: string, entityType: string, entityId?: string, details?: Metadata) => {
         if (!user || !profile?.organization_id) return;
 
         try {

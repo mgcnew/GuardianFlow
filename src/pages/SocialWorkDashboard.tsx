@@ -15,6 +15,7 @@ import { PIAManagerModal } from '../components/social/PIAManagerModal';
 import { PIADocument } from '../components/documents/PIADocument';
 import { useReactToPrint } from 'react-to-print';
 import { useRef } from 'react';
+import type { AdoptionProcess, AdoptionProcessDraft, Child, ChildEntry, FamilyVisit, JudicialHearing } from '../types/models';
 
 type DashboardTab = 'overview' | 'cases' | 'hearings' | 'visits' | 'adoption';
 
@@ -53,12 +54,41 @@ const ADOPTION_STATUS_MAP: Record<string, string> = {
     returned: 'Devolvido/Desistência',
 };
 
+interface SocialWorkData {
+    children: Child[];
+    entries: ChildEntry[];
+    hearings: JudicialHearing[];
+    visits: FamilyVisit[];
+    adoptions: AdoptionProcess[];
+    stats: {
+        totalChildren: number;
+        upcomingHearings: number;
+        urgentHearings: number;
+        totalVisits: number;
+        adoptionCases: number;
+        longStay: number;
+        totalEntries: number;
+    };
+}
+
+interface CasesTabProps {
+    search: string;
+    setSearch: (value: string) => void;
+    filter: string;
+    setFilter: (value: string) => void;
+    filtered: Child[];
+    onOpenEntry: (id: string) => void;
+    onOpenFamily: (id: string, name: string) => void;
+    onOpenPIA: (id: string, name: string) => void;
+    onPrint: (child: Child) => void;
+}
+
 export function SocialWorkDashboard() {
     const { profile } = useAuth();
     const [activeTab, setActiveTab] = useState<DashboardTab>('overview');
 
     // Print Support
-    const [childToPrint, setChildToPrint] = useState<any>(null);
+    const [childToPrint, setChildToPrint] = useState<Child | null>(null);
     const componentRef = useRef<HTMLDivElement>(null);
     const handlePrintPIA = useReactToPrint({
         contentRef: componentRef,
@@ -71,7 +101,7 @@ export function SocialWorkDashboard() {
     const [selectedChildId, setSelectedChildId] = useState<string | undefined>();
     const [isFamilyModalOpen, setIsFamilyModalOpen] = useState(false);
     const [isAdoptionModalOpen, setIsAdoptionModalOpen] = useState(false);
-    const [selectedAdoptionProcess, setSelectedAdoptionProcess] = useState<any>(null);
+    const [selectedAdoptionProcess, setSelectedAdoptionProcess] = useState<AdoptionProcessDraft | null>(null);
     const [isPIAModalOpen, setIsPIAModalOpen] = useState(false);
     const [familyChildName, setFamilyChildName] = useState('');
     const [childSearch, setChildSearch] = useState('');
@@ -98,8 +128,8 @@ export function SocialWorkDashboard() {
             const adoptions = adoptionRes.data || [];
 
             const now = new Date();
-            const upcomingHearings = hearings.filter((h: any) => isAfter(parseISO(h.hearing_date), now));
-            const urgentHearings = upcomingHearings.filter((h: any) => isBefore(parseISO(h.hearing_date), addDays(now, 7)));
+            const upcomingHearings = hearings.filter((h: JudicialHearing) => isAfter(parseISO(h.hearing_date), now));
+            const urgentHearings = upcomingHearings.filter((h: JudicialHearing) => isBefore(parseISO(h.hearing_date), addDays(now, 7)));
             const adoptionActive = children.filter(c => c.legal_status === 'disponivel_adocao' || c.legal_status === 'em_processo_adocao');
             const longStay = children.filter(c => c.admission_date && differenceInDays(now, parseISO(c.admission_date)) > 365);
 
@@ -124,7 +154,7 @@ export function SocialWorkDashboard() {
         staleTime: 1000 * 60 * 5, // 5 minutes
     });
 
-    const filteredChildren = dashboardData?.children.filter((child: any) => {
+    const filteredChildren = dashboardData?.children.filter((child: Child) => {
         const matchesSearch = child.full_name.toLowerCase().includes(childSearch.toLowerCase()) || child.judicial_process?.toLowerCase().includes(childSearch.toLowerCase());
         const matchesStatus = statusFilter === 'all' || child.legal_status === statusFilter;
         return matchesSearch && matchesStatus;
@@ -246,10 +276,10 @@ export function SocialWorkDashboard() {
 
             {/* Tab Content */}
             {activeTab === 'overview' && <OverviewTab data={dashboardData} onOpenEntry={(id?: string) => { if (id) setSelectedChildId(id); setIsEntryModalOpen(true); }} onOpenHearing={(id?: string) => { if (id) setSelectedChildId(id); setIsHearingModalOpen(true); }} />}
-            {activeTab === 'cases' && <CasesTab search={childSearch} setSearch={setChildSearch} filter={statusFilter} setFilter={setStatusFilter} filtered={filteredChildren} onOpenEntry={(id: string) => { setSelectedChildId(id); setIsEntryModalOpen(true); }} onOpenFamily={(id: string, name: string) => { setSelectedChildId(id); setFamilyChildName(name); setIsFamilyModalOpen(true); }} onOpenPIA={(id: string, name: string) => { setSelectedChildId(id); setFamilyChildName(name); setIsPIAModalOpen(true); }} onPrint={(child: any) => { setChildToPrint(child); setTimeout(() => handlePrintPIA(), 100); }} />}
+            {activeTab === 'cases' && <CasesTab search={childSearch} setSearch={setChildSearch} filter={statusFilter} setFilter={setStatusFilter} filtered={filteredChildren} onOpenEntry={(id: string) => { setSelectedChildId(id); setIsEntryModalOpen(true); }} onOpenFamily={(id: string, name: string) => { setSelectedChildId(id); setFamilyChildName(name); setIsFamilyModalOpen(true); }} onOpenPIA={(id: string, name: string) => { setSelectedChildId(id); setFamilyChildName(name); setIsPIAModalOpen(true); }} onPrint={(child: Child) => { setChildToPrint(child); setTimeout(() => handlePrintPIA(), 100); }} />}
             {activeTab === 'hearings' && <HearingsTab data={dashboardData} onNew={() => setIsHearingModalOpen(true)} />}
             {activeTab === 'visits' && <VisitsTab data={dashboardData} onNew={() => setIsVisitModalOpen(true)} />}
-            {activeTab === 'adoption' && <AdoptionTab data={dashboardData} onEdit={(proc: any) => { setSelectedAdoptionProcess(proc); setIsAdoptionModalOpen(true); }} onNew={() => { setSelectedAdoptionProcess(null); setIsAdoptionModalOpen(true); }} />}
+            {activeTab === 'adoption' && <AdoptionTab data={dashboardData} onEdit={(proc: AdoptionProcessDraft) => { setSelectedAdoptionProcess(proc); setIsAdoptionModalOpen(true); }} onNew={() => { setSelectedAdoptionProcess(null); setIsAdoptionModalOpen(true); }} />}
 
             <SocialWorkEntryModal isOpen={isEntryModalOpen} onClose={() => { setIsEntryModalOpen(false); setSelectedChildId(undefined); }} initialChildId={selectedChildId} />
             <HearingModal isOpen={isHearingModalOpen} onClose={() => { setIsHearingModalOpen(false); setSelectedChildId(undefined); }} initialChildId={selectedChildId} />
@@ -283,10 +313,10 @@ export function SocialWorkDashboard() {
 }
 
 /* ==================== OVERVIEW TAB ==================== */
-function OverviewTab({ data, onOpenEntry, onOpenHearing }: { data: any; onOpenEntry: (id?: string) => void; onOpenHearing: (id?: string) => void }) {
+function OverviewTab({ data, onOpenEntry, onOpenHearing }: { data: SocialWorkData | null | undefined; onOpenEntry: (id?: string) => void; onOpenHearing: (id?: string) => void }) {
     if (!data) return null;
     const now = new Date();
-    const upcomingHearings = (data.hearings || []).filter((h: any) => isAfter(parseISO(h.hearing_date), now)).slice(0, 5);
+    const upcomingHearings = (data.hearings || []).filter((h: JudicialHearing) => isAfter(parseISO(h.hearing_date), now)).slice(0, 5);
 
     return (
         <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
@@ -341,7 +371,7 @@ function OverviewTab({ data, onOpenEntry, onOpenHearing }: { data: any; onOpenEn
                                 <span className="material-symbols-outlined text-gray-300 dark:text-gray-600 text-4xl mb-2 block">event_busy</span>
                                 <p className="text-sm text-text-secondary dark:text-gray-500">Nenhuma audiência agendada.</p>
                             </div>
-                        ) : upcomingHearings.map((h: any) => {
+                        ) : upcomingHearings.map((h: JudicialHearing) => {
                             const daysUntil = differenceInDays(parseISO(h.hearing_date), now);
                             const isUrgent = daysUntil <= 7;
                             return (
@@ -382,7 +412,7 @@ function OverviewTab({ data, onOpenEntry, onOpenHearing }: { data: any; onOpenEn
                                 <span className="material-symbols-outlined text-gray-300 dark:text-gray-600 text-4xl mb-2 block">note_alt</span>
                                 <p className="text-sm text-text-secondary dark:text-gray-500">Nenhum atendimento registrado.</p>
                             </div>
-                        ) : (data.entries || []).slice(0, 5).map((entry: any) => (
+                        ) : (data.entries || []).slice(0, 5).map((entry: ChildEntry) => (
                             <div key={entry.id} className="p-4 hover:bg-gray-50/50 dark:hover:bg-gray-800/30 transition-colors">
                                 <div className="flex justify-between items-start mb-1">
                                     <div className="flex items-center gap-2">
@@ -413,7 +443,7 @@ function OverviewTab({ data, onOpenEntry, onOpenHearing }: { data: any; onOpenEn
                         </h2>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-px bg-gray-100 dark:bg-gray-800">
-                        {(data.visits || []).slice(0, 6).map((v: any) => (
+                        {(data.visits || []).slice(0, 6).map((v: FamilyVisit) => (
                             <div key={v.id} className="p-4 bg-white dark:bg-surface-dark">
                                 <div className="flex items-center gap-2 mb-2">
                                     <img src={v.children?.photo_url || `https://ui-avatars.com/api/?name=${v.children?.full_name}&background=random`} className="size-7 rounded-full" />
@@ -438,7 +468,7 @@ function OverviewTab({ data, onOpenEntry, onOpenHearing }: { data: any; onOpenEn
 }
 
 /* ==================== CASES TAB ==================== */
-function CasesTab({ search, setSearch, filter, setFilter, filtered, onOpenEntry, onOpenFamily, onOpenPIA, onPrint }: any) {
+function CasesTab({ search, setSearch, filter, setFilter, filtered, onOpenEntry, onOpenFamily, onOpenPIA, onPrint }: CasesTabProps) {
     return (
         <div className="space-y-4 animate-in fade-in duration-300">
             <div className="bg-white dark:bg-surface-dark rounded-3xl border border-border-light dark:border-gray-800 shadow-sm overflow-hidden">
@@ -474,11 +504,11 @@ function CasesTab({ search, setSearch, filter, setFilter, filtered, onOpenEntry,
                         <tbody className="divide-y divide-gray-50 dark:divide-gray-800">
                             {filtered.length === 0 ? (
                                 <tr><td colSpan={6} className="px-6 py-12 text-center text-text-secondary text-sm">Nenhum acolhido encontrado.</td></tr>
-                            ) : filtered.map((child: any) => {
+                            ) : filtered.map((child: Child) => {
                                 const ageText = child.date_of_birth ? `${differenceInYears(new Date(), parseISO(child.date_of_birth))} anos` : '-';
                                 const daysIn = child.admission_date ? differenceInDays(new Date(), parseISO(child.admission_date)) : 0;
                                 const timeText = daysIn > 365 ? `${Math.floor(daysIn / 365)}a ${Math.floor((daysIn % 365) / 30)}m` : daysIn > 30 ? `${Math.floor(daysIn / 30)} meses` : `${daysIn} dias`;
-                                const status = LEGAL_STATUS_MAP[child.legal_status] || { label: child.legal_status?.replace(/_/g, ' ') || 'Não definido', color: 'bg-gray-100 text-gray-600', darkColor: 'dark:bg-gray-800 dark:text-gray-400' };
+                                const status = LEGAL_STATUS_MAP[child.legal_status ?? ''] || { label: child.legal_status?.replace(/_/g, ' ') || 'Não definido', color: 'bg-gray-100 text-gray-600', darkColor: 'dark:bg-gray-800 dark:text-gray-400' };
                                 return (
                                     <tr key={child.id} className="group hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
                                         <td className="px-6 py-3">
@@ -524,10 +554,10 @@ function CasesTab({ search, setSearch, filter, setFilter, filtered, onOpenEntry,
 }
 
 /* ==================== HEARINGS TAB ==================== */
-function HearingsTab({ data, onNew }: { data: any; onNew: () => void }) {
+function HearingsTab({ data, onNew }: { data: SocialWorkData | null | undefined; onNew: () => void }) {
     const now = new Date();
-    const upcoming = (data?.hearings || []).filter((h: any) => isAfter(parseISO(h.hearing_date), now));
-    const past = (data?.hearings || []).filter((h: any) => isBefore(parseISO(h.hearing_date), now));
+    const upcoming = (data?.hearings || []).filter((h: JudicialHearing) => isAfter(parseISO(h.hearing_date), now));
+    const past = (data?.hearings || []).filter((h: JudicialHearing) => isBefore(parseISO(h.hearing_date), now));
 
     return (
         <div className="space-y-6 animate-in fade-in duration-300">
@@ -548,7 +578,7 @@ function HearingsTab({ data, onNew }: { data: any; onNew: () => void }) {
                 <div className="divide-y divide-gray-50 dark:divide-gray-800">
                     {upcoming.length === 0 ? (
                         <div className="p-8 text-center"><p className="text-sm text-text-secondary">Nenhuma audiência agendada.</p></div>
-                    ) : upcoming.map((h: any) => {
+                    ) : upcoming.map((h: JudicialHearing) => {
                         const daysUntil = differenceInDays(parseISO(h.hearing_date), now);
                         return (
                             <div key={h.id} className="p-4 hover:bg-red-50/30 dark:hover:bg-red-900/5 transition-colors">
@@ -588,7 +618,7 @@ function HearingsTab({ data, onNew }: { data: any; onNew: () => void }) {
                         <h3 className="text-xs font-black text-gray-400 uppercase tracking-widest">Realizadas ({past.length})</h3>
                     </div>
                     <div className="divide-y divide-gray-50 dark:divide-gray-800">
-                        {past.slice(0, 10).map((h: any) => (
+                        {past.slice(0, 10).map((h: JudicialHearing) => (
                             <div key={h.id} className="p-4 opacity-70">
                                 <div className="flex items-center gap-3">
                                     <span className="text-xs font-mono text-text-secondary dark:text-gray-500">{format(parseISO(h.hearing_date), 'dd/MM/yy')}</span>
@@ -606,7 +636,7 @@ function HearingsTab({ data, onNew }: { data: any; onNew: () => void }) {
 }
 
 /* ==================== VISITS TAB ==================== */
-function VisitsTab({ data, onNew }: { data: any; onNew: () => void }) {
+function VisitsTab({ data, onNew }: { data: SocialWorkData | null | undefined; onNew: () => void }) {
     return (
         <div className="space-y-6 animate-in fade-in duration-300">
             <div className="flex items-center justify-between">
@@ -626,7 +656,7 @@ function VisitsTab({ data, onNew }: { data: any; onNew: () => void }) {
                             <p className="text-sm text-text-secondary dark:text-gray-500 font-medium">Nenhuma visita registrada ainda.</p>
                             <button onClick={onNew} className="mt-4 px-4 py-2 bg-purple-50 dark:bg-purple-900/20 text-purple-600 text-xs font-bold rounded-xl hover:bg-purple-100 transition-all">Registrar Primeira Visita</button>
                         </div>
-                    ) : (data?.visits || []).map((v: any) => (
+                    ) : (data?.visits || []).map((v: FamilyVisit) => (
                         <div key={v.id} className="p-5 hover:bg-purple-50/20 dark:hover:bg-purple-900/5 transition-colors">
                             <div className="flex items-start gap-4">
                                 <img src={v.children?.photo_url || `https://ui-avatars.com/api/?name=${v.children?.full_name}&background=random`} className="size-10 rounded-full object-cover border-2 border-white dark:border-gray-700 shadow-sm mt-0.5" />
@@ -656,8 +686,8 @@ function VisitsTab({ data, onNew }: { data: any; onNew: () => void }) {
 }
 
 /* ==================== ADOPTION TAB ==================== */
-function AdoptionTab({ data, onEdit, onNew }: any) {
-    const adoptionChildren = data?.children.filter((c: any) =>
+function AdoptionTab({ data, onEdit, onNew }: { data: SocialWorkData | null | undefined; onEdit: (process: AdoptionProcessDraft) => void; onNew: () => void }) {
+    const adoptionChildren = data?.children.filter((c: Child) =>
         c.legal_status === 'disponivel_adocao' || c.legal_status === 'em_processo_adocao'
     ) || [];
     const processes = data?.adoptions || [];
@@ -684,9 +714,9 @@ function AdoptionTab({ data, onEdit, onNew }: any) {
                             <p className="text-xs text-text-secondary dark:text-gray-500 mt-1">Atualize o status legal dos acolhidos para "Disponível para Adoção" quando aplicável.</p>
                         </div>
                     </div>
-                ) : adoptionChildren.map((child: any) => {
-                    const status = LEGAL_STATUS_MAP[child.legal_status];
-                    const process = processes.find((p: any) => p.child_id === child.id);
+                ) : adoptionChildren.map((child: Child) => {
+                    const status = LEGAL_STATUS_MAP[child.legal_status ?? ''];
+                    const process = processes.find((p: AdoptionProcess) => p.child_id === child.id);
                     return (
                         <div key={child.id} className="bg-white dark:bg-surface-dark rounded-2xl border border-border-light dark:border-gray-800 shadow-sm p-5 hover:shadow-md transition-all">
                             <div className="flex items-center gap-3 mb-3">
