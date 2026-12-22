@@ -11,10 +11,10 @@ import { TrialExpiredScreen } from './components/shared/TrialExpiredScreen';
 
 // Always loaded — needed before auth resolves
 import { Login } from './pages/Login';
-import { LandingPage } from './pages/LandingPage';
 import { DemoRequest } from './pages/DemoRequest';
 
 // Lazy-loaded — split into separate chunks
+const LandingPage            = lazy(() => import('./pages/LandingPage').then(m => ({ default: m.LandingPage })));
 const MainLayout             = lazy(() => import('./components/layout/MainLayout').then(m => ({ default: m.MainLayout })));
 const Dashboard              = lazy(() => import('./pages/Dashboard').then(m => ({ default: m.Dashboard })));
 const ChildrenList           = lazy(() => import('./pages/ChildrenList').then(m => ({ default: m.ChildrenList })));
@@ -83,7 +83,7 @@ function App() {
         <AuthProvider>
           <BrowserRouter>
             <Routes>
-              <Route path="/" element={<LandingPage />} />
+              <Route path="/" element={<Suspense fallback={<div className="min-h-screen bg-[#1553ad]" />}><LandingPage /></Suspense>} />
               <Route path="/login" element={<Login />} />
               <Route path="/request-demo" element={<DemoRequest />} />
 
