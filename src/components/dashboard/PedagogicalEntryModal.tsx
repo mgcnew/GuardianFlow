@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../../lib/supabase';
@@ -6,6 +6,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useLogger } from '../../hooks/useLogger';
 import { useToast } from '../../contexts/ToastContext';
 import clsx from 'clsx';
+import { useOnChange } from '../../hooks/useOnChange';
 
 interface PedagogicalEntryModalProps {
     isOpen: boolean;
@@ -53,7 +54,7 @@ export function PedagogicalEntryModal({ isOpen, onClose, initialChildId }: Pedag
         enabled: !!profile?.organization_id && isOpen,
     });
 
-    useEffect(() => {
+    useOnChange([isOpen, initialChildId, children], () => {
         if (!isOpen) {
             setIsSuccess(false);
             setStep(1);
@@ -78,7 +79,7 @@ export function PedagogicalEntryModal({ isOpen, onClose, initialChildId }: Pedag
         } else {
             setChildSearch('');
         }
-    }, [isOpen, initialChildId, children]);
+    });
 
     const filteredChildren = children?.filter(c =>
         c.full_name.toLowerCase().includes(childSearch.toLowerCase())
@@ -119,7 +120,7 @@ export function PedagogicalEntryModal({ isOpen, onClose, initialChildId }: Pedag
                 onClose();
             }, 1000);
         },
-        onError: (error: any) => {
+        onError: (error) => {
             console.error('Error saving pedagogical entry:', error);
             toast(`Erro ao salvar: ${error.message || 'Erro desconhecido'}`, 'error');
         }
@@ -219,7 +220,7 @@ export function PedagogicalEntryModal({ isOpen, onClose, initialChildId }: Pedag
                                     {CATEGORIES.map(cat => (
                                         <button
                                             key={cat.id}
-                                            onClick={() => setForm({ ...form, category: cat.id as any })}
+                                            onClick={() => setForm({ ...form, category: cat.id as typeof form.category })}
                                             className={clsx(
                                                 "flex flex-col items-center gap-2 p-4 rounded-2xl border-2 transition-all text-center",
                                                 form.category === cat.id

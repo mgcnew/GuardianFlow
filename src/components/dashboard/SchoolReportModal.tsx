@@ -1,14 +1,16 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { useQueryClient, useMutation, useQuery } from '@tanstack/react-query';
+import { useOnChange } from '../../hooks/useOnChange';
+import type { ChildSummary } from '../../types/models';
 
 interface SchoolReportModalProps {
     isOpen: boolean;
     onClose: () => void;
     initialChildId?: string;
-    childrenList: any[];
+    childrenList: ChildSummary[];
 }
 
 export function SchoolReportModal({ isOpen, onClose, initialChildId, childrenList }: SchoolReportModalProps) {
@@ -57,7 +59,9 @@ export function SchoolReportModal({ isOpen, onClose, initialChildId, childrenLis
                         if (!subjects.includes(l.value)) subjects.push(l.value);
                     });
                 }
-            } catch (e) { }
+            } catch (error) {
+                console.error('Erro ao buscar disciplinas cadastradas:', error);
+            }
 
             return subjects.sort();
         },
@@ -73,14 +77,16 @@ export function SchoolReportModal({ isOpen, onClose, initialChildId, childrenLis
                     type: 'subject',
                     value: val
                 });
-            } catch (e) { }
+            } catch (error) {
+                console.error('Erro ao cadastrar disciplina:', error);
+            }
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['pedagogy-subjects'] });
         }
     });
 
-    useEffect(() => {
+    useOnChange([isOpen, initialChildId, childrenList], () => {
         if (!isOpen) {
             setIsSuccess(false);
             return;
@@ -89,7 +95,7 @@ export function SchoolReportModal({ isOpen, onClose, initialChildId, childrenLis
         const child = childrenList.find(c => c.id === (initialChildId || form.child_id));
         if (child) setChildSearch(child.full_name);
         else setChildSearch('');
-    }, [isOpen, initialChildId, childrenList]);
+    });
 
     const filteredChildren = useMemo(() => {
         return childrenList.filter(c => c.full_name.toLowerCase().includes(childSearch.toLowerCase()));

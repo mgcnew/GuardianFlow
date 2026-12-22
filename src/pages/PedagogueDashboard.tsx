@@ -12,6 +12,7 @@ import { AcademicEvolutionReportModal } from '../components/dashboard/AcademicEv
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import clsx from 'clsx';
+import type { CalendarEvent, Child, ChildEntry, ExtracurricularActivity, SchoolMeeting, SchoolReport } from '../types/models';
 
 export function PedagogueDashboard() {
     const { profile } = useAuth();
@@ -164,7 +165,7 @@ export function PedagogueDashboard() {
                         ].map(tab => (
                             <button
                                 key={tab.id}
-                                onClick={() => setActiveTab(tab.id as any)}
+                                onClick={() => setActiveTab(tab.id as typeof activeTab)}
                                 className={clsx(
                                     "flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-all whitespace-nowrap",
                                     activeTab === tab.id
@@ -233,7 +234,7 @@ export function PedagogueDashboard() {
                                     <div className="p-12 text-center text-text-secondary">Nenhum registro recente.</div>
                                 ) : (
                                     <div className="divide-y divide-border-light dark:divide-gray-800">
-                                        {pedagogueData?.recentEntries.map((entry: any) => (
+                                        {pedagogueData?.recentEntries.map((entry: ChildEntry) => (
                                             <div key={entry.id} className="p-5 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
                                                 <div className="flex justify-between items-start mb-2">
                                                     <div className="flex items-center gap-2">
@@ -274,7 +275,7 @@ export function PedagogueDashboard() {
                                     {pedagogueData?.schoolEvents.length === 0 ? (
                                         <p className="text-xs text-text-secondary text-center py-4 italic">Nenhum evento agendado.</p>
                                     ) : (
-                                        pedagogueData?.schoolEvents.map((event: any) => (
+                                        pedagogueData?.schoolEvents.map((event: CalendarEvent) => (
                                             <div key={event.id} className="flex items-center gap-3 p-2 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
                                                 <div className="size-10 rounded-lg bg-green-50 dark:bg-green-900/30 text-green-700 dark:text-green-400 flex flex-col items-center justify-center shrink-0">
                                                     <span className="text-sm font-extrabold">{format(new Date(event.start_time), 'dd')}</span>
@@ -300,7 +301,7 @@ export function PedagogueDashboard() {
                                     {pedagogueData?.criticalCases.length === 0 ? (
                                         <p className="text-[10px] text-amber-700 italic px-1">Nenhuma pendência crítica.</p>
                                     ) : (
-                                        pedagogueData?.criticalCases.map((child: any) => (
+                                        pedagogueData?.criticalCases.map((child: Child) => (
                                             <div key={child.id} className="flex items-center justify-between gap-2 p-2.5 bg-white dark:bg-surface-dark rounded-xl shadow-sm border border-amber-100 dark:border-amber-900/30">
                                                 <span className="text-xs font-bold text-text-main dark:text-white truncate">{child.full_name}</span>
                                                 <span className="text-[9px] text-white bg-amber-500 px-1.5 py-0.5 rounded-md font-black uppercase">Monitorar</span>
@@ -334,7 +335,7 @@ export function PedagogueDashboard() {
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                        {filteredChildren?.map((child: any) => (
+                        {filteredChildren?.map((child: Child) => (
                             <div key={child.id} className="bg-white dark:bg-surface-dark border border-border-light dark:border-gray-800 rounded-3xl p-5 hover:border-primary/50 transition-all group cursor-pointer shadow-sm hover:shadow-lg">
                                 <div className="flex items-center gap-4 mb-4">
                                     <div className="size-14 rounded-full bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 flex items-center justify-center text-xl font-bold ring-2 ring-green-50 dark:ring-green-900/20">
@@ -446,7 +447,7 @@ export function PedagogueDashboard() {
                                             </div>
                                             <div className="p-5">
                                                 <div className="space-y-3">
-                                                    {pedagogueData?.schoolReports.filter((r: any) => r.child_id === selectedChildId).length === 0 ? (
+                                                    {pedagogueData?.schoolReports.filter((r: SchoolReport) => r.child_id === selectedChildId).length === 0 ? (
                                                         <p className="text-xs text-text-secondary italic text-center py-8">Nenhuma nota registrada.</p>
                                                     ) : (
                                                         <table className="w-full text-left text-xs">
@@ -459,8 +460,8 @@ export function PedagogueDashboard() {
                                                             </thead>
                                                             <tbody className="divide-y divide-gray-50 dark:divide-gray-800">
                                                                 {pedagogueData?.schoolReports
-                                                                    .filter((r: any) => r.child_id === selectedChildId)
-                                                                    .map((report: any) => (
+                                                                    .filter((r: SchoolReport) => r.child_id === selectedChildId)
+                                                                    .map((report: SchoolReport) => (
                                                                         <tr key={report.id} className="group">
                                                                             <td className="py-3 font-bold">{report.subject}</td>
                                                                             <td className="py-3 text-text-secondary">{report.period}</td>
@@ -496,12 +497,12 @@ export function PedagogueDashboard() {
                                                 </button>
                                             </div>
                                             <div className="p-5 space-y-4">
-                                                {pedagogueData?.extracurricular.filter((a: any) => a.child_id === selectedChildId).length === 0 ? (
+                                                {pedagogueData?.extracurricular.filter((a: ExtracurricularActivity) => a.child_id === selectedChildId).length === 0 ? (
                                                     <p className="text-xs text-text-secondary italic text-center py-8">Nenhuma atividade registrada.</p>
                                                 ) : (
                                                     pedagogueData?.extracurricular
-                                                        .filter((a: any) => a.child_id === selectedChildId)
-                                                        .map((activity: any) => (
+                                                        .filter((a: ExtracurricularActivity) => a.child_id === selectedChildId)
+                                                        .map((activity: ExtracurricularActivity) => (
                                                             <div key={activity.id} className="flex items-center gap-3 p-3 bg-gray-50 dark:bg-gray-800/50 rounded-2xl border border-transparent hover:border-primary/20 transition-all">
                                                                 <div className="size-10 rounded-xl bg-white dark:bg-surface-dark flex items-center justify-center shadow-sm">
                                                                     <span className="material-symbols-outlined text-primary">
@@ -537,12 +538,12 @@ export function PedagogueDashboard() {
                                             </button>
                                         </div>
                                         <div className="divide-y divide-gray-50 dark:divide-gray-800">
-                                            {pedagogueData?.schoolMeetings.filter((m: any) => m.child_id === selectedChildId).length === 0 ? (
+                                            {pedagogueData?.schoolMeetings.filter((m: SchoolMeeting) => m.child_id === selectedChildId).length === 0 ? (
                                                 <p className="text-xs text-text-secondary italic text-center py-12">Nenhuma reunião registrada para este aluno.</p>
                                             ) : (
                                                 pedagogueData?.schoolMeetings
-                                                    .filter((m: any) => m.child_id === selectedChildId)
-                                                    .map((meeting: any) => (
+                                                    .filter((m: SchoolMeeting) => m.child_id === selectedChildId)
+                                                    .map((meeting: SchoolMeeting) => (
                                                         <div key={meeting.id} className="p-5 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
                                                             <div className="flex justify-between items-start mb-3">
                                                                 <div>
@@ -578,7 +579,7 @@ export function PedagogueDashboard() {
                         </button>
                     </div>
                     <div className="divide-y divide-border-light dark:divide-gray-800">
-                        {pedagogueData?.recentEntries.map((entry: any) => (
+                        {pedagogueData?.recentEntries.map((entry: ChildEntry) => (
                             <div key={entry.id} className="p-6 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
                                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-4">
                                     <span className="px-3 py-1 bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400 rounded-full text-[10px] font-black uppercase">
@@ -649,9 +650,9 @@ export function PedagogueDashboard() {
                 isOpen={isEvolutionModalOpen}
                 onClose={() => setIsEvolutionModalOpen(false)}
                 child={pedagogueData?.allChildren.find(c => c.id === selectedChildId)}
-                reports={pedagogueData?.schoolReports.filter((r: any) => r.child_id === selectedChildId) || []}
-                meetings={pedagogueData?.schoolMeetings.filter((m: any) => m.child_id === selectedChildId) || []}
-                activities={pedagogueData?.extracurricular.filter((a: any) => a.child_id === selectedChildId) || []}
+                reports={pedagogueData?.schoolReports.filter((r: SchoolReport) => r.child_id === selectedChildId) || []}
+                meetings={pedagogueData?.schoolMeetings.filter((m: SchoolMeeting) => m.child_id === selectedChildId) || []}
+                activities={pedagogueData?.extracurricular.filter((a: ExtracurricularActivity) => a.child_id === selectedChildId) || []}
             />
         </div>
     );

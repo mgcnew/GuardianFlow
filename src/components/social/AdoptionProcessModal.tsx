@@ -1,16 +1,18 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLogger } from '../../hooks/useLogger';
+import { useOnChange } from '../../hooks/useOnChange';
+import type { AdoptionProcessDraft } from '../../types/models';
 
 interface AdoptionProcessModalProps {
     isOpen: boolean;
     onClose: () => void;
     childId?: string;
     childName?: string;
-    existingProcess?: any;
+    existingProcess?: AdoptionProcessDraft | null;
 }
 
 const ADOPTION_STATUSES = [
@@ -59,7 +61,7 @@ export function AdoptionProcessModal({ isOpen, onClose, childId, childName, exis
         enabled: !!profile?.organization_id && isOpen && !childId,
     });
 
-    useEffect(() => {
+    useOnChange([isOpen, existingProcess, childId, childName], () => {
         if (!isOpen) { setIsSuccess(false); return; }
 
         if (existingProcess) {
@@ -95,7 +97,7 @@ export function AdoptionProcessModal({ isOpen, onClose, childId, childName, exis
             });
             if (childName) setChildSearch(childName);
         }
-    }, [isOpen, existingProcess, childId, childName]);
+    });
 
     const filteredChildren = children?.filter(c =>
         c.full_name.toLowerCase().includes(childSearch.toLowerCase())

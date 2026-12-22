@@ -6,15 +6,15 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useLogger } from '../../hooks/useLogger';
 import { useToast } from '../../contexts/ToastContext';
 import clsx from 'clsx';
+import type { InventoryItem } from '../../types/models';
 
 interface InventoryMovementModalProps {
-    isOpen: boolean;
     onClose: () => void;
-    items: any[];
+    items: InventoryItem[];
     type: 'in' | 'out';
 }
 
-export function InventoryMovementModal({ isOpen, onClose, items, type }: InventoryMovementModalProps) {
+export function InventoryMovementModal({ onClose, items, type }: InventoryMovementModalProps) {
     const { profile } = useAuth();
     const { logAction } = useLogger();
     const { toast } = useToast();
@@ -26,8 +26,6 @@ export function InventoryMovementModal({ isOpen, onClose, items, type }: Invento
         quantity: 1,
         notes: '',
     });
-
-    if (!isOpen) return null;
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();

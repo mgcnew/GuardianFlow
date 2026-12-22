@@ -1,10 +1,12 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLogger } from '../../hooks/useLogger';
 import clsx from 'clsx';
+import { useOnChange } from '../../hooks/useOnChange';
+import type { ChildSummary } from '../../types/models';
 
 interface ReparationModalProps {
     isOpen: boolean;
@@ -26,7 +28,7 @@ export function ReparationModal({ isOpen, onClose, onSuccess }: ReparationModalP
     const queryClient = useQueryClient();
     const [isSuccess, setIsSuccess] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
-    const [selectedChild, setSelectedChild] = useState<any | null>(null);
+    const [selectedChild, setSelectedChild] = useState<ChildSummary | null>(null);
 
     const [formData, setFormData] = useState({
         type: 'tv_restriction',
@@ -40,7 +42,7 @@ export function ReparationModal({ isOpen, onClose, onSuccess }: ReparationModalP
         notes: '',
     });
 
-    useEffect(() => {
+    useOnChange([isOpen], () => {
         if (!isOpen) {
             setIsSuccess(false);
             setSelectedChild(null);
@@ -55,7 +57,7 @@ export function ReparationModal({ isOpen, onClose, onSuccess }: ReparationModalP
                 notes: '',
             });
         }
-    }, [isOpen]);
+    });
 
     const { data: children } = useQuery({
         queryKey: ['children-simple'],

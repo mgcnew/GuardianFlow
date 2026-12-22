@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../../lib/supabase';
@@ -7,6 +7,7 @@ import { useToast } from '../../contexts/ToastContext';
 import clsx from 'clsx';
 import { createNotification } from '../../lib/notifications';
 import { useLogger } from '../../hooks/useLogger';
+import { useOnChange } from '../../hooks/useOnChange';
 
 
 const SOCIAL_CATEGORIES = [
@@ -62,7 +63,7 @@ export function SocialWorkEntryModal({ isOpen, onClose, initialChildId }: Social
         enabled: !!profile?.organization_id && isOpen,
     });
 
-    useEffect(() => {
+    useOnChange([isOpen, initialChildId, children], () => {
         if (!isOpen) {
             setIsSuccess(false);
             setStep(1);
@@ -88,7 +89,7 @@ export function SocialWorkEntryModal({ isOpen, onClose, initialChildId }: Social
         } else {
             setChildSearch('');
         }
-    }, [isOpen, initialChildId, children]);
+    });
 
     const filteredChildren = children?.filter(c =>
         c.full_name.toLowerCase().includes(childSearch.toLowerCase())
@@ -126,10 +127,10 @@ export function SocialWorkEntryModal({ isOpen, onClose, initialChildId }: Social
             queryClient.invalidateQueries({ queryKey: ['child_entries'] });
 
             // Send notification for HIGH urgency entries
-            if (form.urgency === 'high') {
+            if (form.urgency === 'high' && profile?.organization_id) {
                 const child = children?.find(c => c.id === form.child_id);
                 await createNotification({
-                    organization_id: profile?.organization_id!,
+                    organization_id: profile.organization_id,
                     title: 'Atenção Social: Caso Crítico',
                     content: `${child?.full_name || 'Acolhido'}: ${form.title}`,
                     type: 'warning',
@@ -142,7 +143,7 @@ export function SocialWorkEntryModal({ isOpen, onClose, initialChildId }: Social
                 onClose();
             }, 1000);
         },
-        onError: (error: any) => {
+        onError: (error) => {
             console.error('Error saving social work entry:', error);
             toast(`Erro ao salvar: ${error.message || 'Erro desconhecido'}`, 'error');
         }

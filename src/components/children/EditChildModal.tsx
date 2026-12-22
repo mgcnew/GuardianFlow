@@ -8,11 +8,13 @@ import { MedicationsManager } from './MedicationsManager';
 import { DocumentUploadManager } from './DocumentUploadManager';
 import { useLogger } from '../../hooks/useLogger';
 import { useToast } from '../../contexts/ToastContext';
+import { getErrorMessage } from '../../lib/errors';
+import type { Child } from '../../types/models';
 
 interface EditChildModalProps {
     isOpen: boolean;
     onClose: () => void;
-    child: any;
+    child: Child | null;
     initialTab?: TabType;
 }
 
@@ -124,9 +126,9 @@ export function EditChildModal({ isOpen, onClose, child, initialTab = 'basic' }:
         }
     }, [child, isOpen, initialTab]);
 
-    if (!isOpen) return null;
+    if (!isOpen || !child) return null;
 
-    const updateField = (field: string, value: any) =>
+    const updateField = (field: keyof typeof formData, value: string | number | boolean) =>
         setFormData(prev => ({ ...prev, [field]: value }));
 
     const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -182,9 +184,9 @@ export function EditChildModal({ isOpen, onClose, child, initialTab = 'basic' }:
             queryClient.invalidateQueries({ queryKey: ['children'] });
             toast('Prontuário atualizado com sucesso', 'success');
             onClose();
-        } catch (error: any) {
+        } catch (error) {
             console.error(error);
-            toast('Erro ao atualizar: ' + error.message, 'error');
+            toast('Erro ao atualizar: ' + getErrorMessage(error), 'error');
         } finally {
             setLoading(false);
         }

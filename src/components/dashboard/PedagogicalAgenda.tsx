@@ -25,6 +25,7 @@ import {
 } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import clsx from 'clsx';
+import type { CalendarEvent } from '../../types/models';
 
 type ViewType = 'month' | 'week' | 'day';
 
@@ -34,7 +35,7 @@ export function PedagogicalAgenda() {
     const [selectedDate, setSelectedDate] = useState(new Date());
     const [view, setView] = useState<ViewType>('month');
     const [isEventModalOpen, setIsEventModalOpen] = useState(false);
-    const [eventToEdit, setEventToEdit] = useState<any>(null);
+    const [eventToEdit, setEventToEdit] = useState<CalendarEvent | null>(null);
     const [showOnlyMine, setShowOnlyMine] = useState(true);
 
     // Calculate dynamic date ranges based on view
@@ -139,7 +140,7 @@ export function PedagogicalAgenda() {
         setIsEventModalOpen(true);
     };
 
-    const handleEditEvent = (event: any, e: React.MouseEvent) => {
+    const handleEditEvent = (event: CalendarEvent, e: React.MouseEvent) => {
         e.stopPropagation();
         setEventToEdit(event);
         setIsEventModalOpen(true);
@@ -185,7 +186,7 @@ export function PedagogicalAgenda() {
         other: 'Outro',
     };
 
-    const getEventDisplayType = (event: any) => {
+    const getEventDisplayType = (event: CalendarEvent) => {
         return event.metadata?.pedagogical_type || event.type || 'other';
     };
 

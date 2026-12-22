@@ -4,6 +4,7 @@ import type { Role } from '../../contexts/AuthContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastContext';
 import { supabase } from '../../lib/supabase';
+import { getErrorMessage } from '../../lib/errors';
 
 interface PermissionAction {
     id: string;
@@ -213,9 +214,9 @@ export function PermissionsSettings() {
             setSaved(true);
             await refreshPermissions(); // Update global auth context
             setTimeout(() => setSaved(false), 3000);
-        } catch (error: any) {
+        } catch (error) {
             console.error('Error saving permissions:', error);
-            toast('Erro ao salvar permissões: ' + error.message, 'error');
+            toast('Erro ao salvar permissões: ' + getErrorMessage(error), 'error');
         } finally {
             setSaving(false);
         }

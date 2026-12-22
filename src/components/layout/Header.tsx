@@ -163,8 +163,8 @@ export function Header({ onMenuToggle }: HeaderProps) {
                             <div
                                 className="bg-primary/10 flex items-center justify-center rounded-full h-8 w-8 ring-2 ring-white dark:ring-gray-700 shadow-sm text-primary font-bold text-xs overflow-hidden"
                             >
-                                {(profile as any)?.avatar_url ? (
-                                    <img src={(profile as any).avatar_url} alt="Profile" className="w-full h-full object-cover" />
+                                {profile?.avatar_url ? (
+                                    <img src={profile.avatar_url} alt="Profile" className="w-full h-full object-cover" />
                                 ) : (
                                     userDisplayName.charAt(0).toUpperCase()
                                 )}

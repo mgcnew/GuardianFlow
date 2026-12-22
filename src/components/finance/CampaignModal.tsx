@@ -5,14 +5,14 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLogger } from '../../hooks/useLogger';
 import { useToast } from '../../contexts/ToastContext';
+import type { FinancialCampaign } from '../../types/models';
 
 interface CampaignModalProps {
-    isOpen: boolean;
     onClose: () => void;
-    campaign?: any;
+    campaign?: FinancialCampaign | null;
 }
 
-export function CampaignModal({ isOpen, onClose, campaign }: CampaignModalProps) {
+export function CampaignModal({ onClose, campaign }: CampaignModalProps) {
     const { profile } = useAuth();
     const { logAction } = useLogger();
     const { toast } = useToast();
@@ -28,8 +28,6 @@ export function CampaignModal({ isOpen, onClose, campaign }: CampaignModalProps)
         status: campaign?.status || 'active',
     });
 
-    if (!isOpen) return null;
-
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setLoading(true);
@@ -38,18 +36,21 @@ export function CampaignModal({ isOpen, onClose, campaign }: CampaignModalProps)
             const payload = {
                 ...formData,
                 goal_amount: Number(formData.goal_amount),
+                end_date: formData.end_date || null,
                 organization_id: profile?.organization_id,
             };
 
             if (campaign?.id) {
-                await supabase.from('financial_campaigns').update(payload).eq('id', campaign.id);
+                const { error } = await supabase.from('financial_campaigns').update(payload).eq('id', campaign.id);
+                if (error) throw error;
                 logAction('UPDATE', 'financial_campaign', campaign.id, {
                     title: formData.title,
                     goal_amount: payload.goal_amount
                 });
             } else {
                 const { data, error } = await supabase.from('financial_campaigns').insert([payload]).select().single();
-                if (!error && data) {
+                if (error) throw error;
+                if (data) {
                     logAction('CREATE', 'financial_campaign', data.id, {
                         title: formData.title,
                         goal_amount: payload.goal_amount

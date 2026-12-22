@@ -1,8 +1,10 @@
 import clsx from 'clsx';
 import { useAuth } from '../../contexts/AuthContext';
+import { calculateAge } from '../../lib/age';
+import type { Child } from '../../types/models';
 
 interface ProfileHeaderProps {
-    child: any;
+    child: Child;
     activeTab: 'resumo' | 'prontuario' | 'saude' | 'documentos' | 'diario' | 'evolucao';
     setActiveTab: (tab: 'resumo' | 'prontuario' | 'saude' | 'documentos' | 'diario' | 'evolucao') => void;
     onEdit: () => void;
@@ -10,7 +12,7 @@ interface ProfileHeaderProps {
 }
 
 interface ProfileComponentProps {
-    child: any;
+    child: Child;
 }
 
 const statusConfig = {
@@ -55,7 +57,7 @@ function Field({ label, value, mono }: { label: string; value?: string | null; m
 export function ProfileHeader({ child, activeTab, setActiveTab, onEdit, onPrintPIA }: ProfileHeaderProps) {
     const { profile } = useAuth();
     const age = child.date_of_birth
-        ? Math.abs(new Date(Date.now() - new Date(child.date_of_birth).getTime()).getUTCFullYear() - 1970)
+        ? calculateAge(child.date_of_birth)
         : null;
     const sc = statusConfig[child.status as keyof typeof statusConfig] ?? statusConfig.active;
 
@@ -113,7 +115,7 @@ export function ProfileHeader({ child, activeTab, setActiveTab, onEdit, onPrintP
                                 )}
                                 <span className="flex items-center gap-1 bg-gray-50 dark:bg-gray-800 px-2 py-1 rounded-lg text-[11px] font-bold text-text-secondary dark:text-gray-400">
                                     <span className="material-symbols-outlined text-[14px] text-primary">calendar_today</span>
-                                    {new Date(child.admission_date).toLocaleDateString('pt-BR')}
+                                    {child.admission_date ? new Date(child.admission_date).toLocaleDateString('pt-BR') : 'Sem data'}
                                 </span>
                                 {child.unit && (
                                     <span className="flex items-center gap-1 bg-gray-50 dark:bg-gray-800 px-2 py-1 rounded-lg text-[11px] font-bold text-text-secondary dark:text-gray-400">
@@ -159,7 +161,7 @@ export function ProfileHeader({ child, activeTab, setActiveTab, onEdit, onPrintP
                     {tabs.map((tab) => (
                         <button
                             key={tab.id}
-                            onClick={() => setActiveTab(tab.id as any)}
+                            onClick={() => setActiveTab(tab.id as typeof activeTab)}
                             className={clsx(
                                 "flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-[11px] font-bold transition-all whitespace-nowrap",
                                 activeTab === tab.id
@@ -202,10 +204,10 @@ export function BioSummary({ child }: ProfileComponentProps) {
             </p>
 
             <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-2">
-                <Field label="Sexo" value={genderMap[child.gender] ?? child.gender} />
-                <Field label="Etnia / Raça" value={ethnicityMap[child.ethnicity] ?? child.ethnicity} />
+                <Field label="Sexo" value={genderMap[child.gender ?? ''] ?? child.gender} />
+                <Field label="Etnia / Raça" value={ethnicityMap[child.ethnicity ?? ''] ?? child.ethnicity} />
                 <Field label="Religião" value={child.religion} />
-                <Field label="Situação Legal" value={legalStatusMap[child.legal_status] ?? child.legal_status} />
+                <Field label="Situação Legal" value={legalStatusMap[child.legal_status ?? ''] ?? child.legal_status} />
                 <Field label="Processo Judicial" value={child.judicial_process} mono />
                 <Field label="Escolaridade" value={child.schooling} />
             </div>
@@ -305,12 +307,12 @@ export function HealthOverview({ child }: ProfileComponentProps) {
                     <Field label="Cartão SUS" value={child.sus_card} mono />
                     <Field
                         label="Vacinação"
-                        value={vaccineMap[child.vaccination_status] ?? child.vaccination_status}
+                        value={vaccineMap[child.vaccination_status ?? ''] ?? child.vaccination_status}
                     />
                     <Field label="Tam. Roupa" value={child.clothes_size} />
                     <Field label="Tam. Calçado" value={child.shoes_size} />
                     {child.has_disability && (
-                        <Field label="Deficiência" value={disabilityMap[child.disability_type] ?? 'Sim'} />
+                        <Field label="Deficiência" value={disabilityMap[child.disability_type ?? ''] ?? 'Sim'} />
                     )}
                 </div>
 

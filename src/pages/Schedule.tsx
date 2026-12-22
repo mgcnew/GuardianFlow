@@ -25,6 +25,7 @@ import {
 } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import clsx from 'clsx';
+import type { CalendarEvent } from '../types/models';
 
 type ViewType = 'month' | 'week' | 'day';
 
@@ -34,7 +35,7 @@ export function Schedule() {
     const [selectedDate, setSelectedDate] = useState(new Date());
     const [view, setView] = useState<ViewType>('month');
     const [isEventModalOpen, setIsEventModalOpen] = useState(false);
-    const [eventToEdit, setEventToEdit] = useState<any>(null);
+    const [eventToEdit, setEventToEdit] = useState<CalendarEvent | null>(null);
 
     // Calculate dynamic date ranges based on view
     const { startDate, endDate } = useMemo(() => {
@@ -100,7 +101,7 @@ export function Schedule() {
         setIsEventModalOpen(true);
     };
 
-    const handleEditEvent = (event: any, e: React.MouseEvent) => {
+    const handleEditEvent = (event: CalendarEvent, e: React.MouseEvent) => {
         e.stopPropagation();
         setEventToEdit(event);
         setIsEventModalOpen(true);

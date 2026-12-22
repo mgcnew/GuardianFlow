@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../../lib/supabase';
@@ -8,13 +8,15 @@ import clsx from 'clsx';
 import { createNotification } from '../../lib/notifications';
 import { useLogger } from '../../hooks/useLogger';
 import { useToast } from '../../contexts/ToastContext';
+import { useOnChange } from '../../hooks/useOnChange';
+import type { CalendarEvent, CalendarEventPayload } from '../../types/models';
 
 
 interface CalendarEventModalProps {
     isOpen: boolean;
     onClose: () => void;
     selectedDate?: Date;
-    eventToEdit?: any;
+    eventToEdit?: CalendarEvent | null;
     initialProfessionalId?: string;
     initialType?: string;
 }
@@ -171,7 +173,7 @@ export function CalendarEventModal({ isOpen, onClose, selectedDate, eventToEdit,
 
     const selectedEventType = EVENT_TYPES.find(t => t.id === formData.type) || EVENT_TYPES[EVENT_TYPES.length - 1];
 
-    useEffect(() => {
+    useOnChange([eventToEdit, selectedDate, isOpen, initialProfessionalId, children], () => {
         if (!isOpen) {
             setIsSuccess(false);
             setStep(1);
@@ -245,7 +247,7 @@ export function CalendarEventModal({ isOpen, onClose, selectedDate, eventToEdit,
             });
             setChildSearch('');
         }
-    }, [eventToEdit, selectedDate, isOpen, initialProfessionalId, children]);
+    });
 
     const mutation = useMutation({
         mutationFn: async (data: typeof formData) => {
@@ -256,7 +258,7 @@ export function CalendarEventModal({ isOpen, onClose, selectedDate, eventToEdit,
                 ? new Date(`${data.end_date}T23:59:59`)
                 : new Date(`${data.end_date}T${data.end_time}`);
 
-            const eventData: any = {
+            const eventData: CalendarEventPayload = {
                 title: data.title,
                 description: data.description || null,
                 notes: data.notes || null,
@@ -340,9 +342,9 @@ ${data.outcome_details.notes ? `\n> Observações: ${data.outcome_details.notes}
             await queryClient.invalidateQueries({ queryKey: ['calendar-events'] });
 
             // Send notification only for NEW events
-            if (!eventToEdit) {
+            if (!eventToEdit && profile?.organization_id) {
                 await createNotification({
-                    organization_id: profile?.organization_id!,
+                    organization_id: profile.organization_id,
                     title: 'Novo Evento na Agenda',
                     content: `${variables.title} agendado para ${variables.start_date} às ${variables.start_time}`,
                     type: 'event',
@@ -355,7 +357,7 @@ ${data.outcome_details.notes ? `\n> Observações: ${data.outcome_details.notes}
                 onClose();
             }, 1000);
         },
-        onError: (error: any) => {
+        onError: (error) => {
             console.error('Error saving event:', error);
             toast('Erro ao salvar evento: ' + (error.message || 'Verifique sua conexão'), 'error');
         }

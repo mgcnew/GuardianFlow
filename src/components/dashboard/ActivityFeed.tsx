@@ -1,6 +1,7 @@
 import { formatDistanceToNow } from 'date-fns';
 import { useState } from 'react';
 import { ptBR } from 'date-fns/locale';
+import type { LogRecord } from '../../types/models';
 
 interface ActivityItemProps {
     icon: string;
@@ -47,7 +48,15 @@ function ActivityItem({ icon, iconColor, iconBg, title, time, description, user,
     );
 }
 
-const CATEGORY_MAP: Record<string, any> = {
+interface CategoryStyle {
+    icon: string;
+    color: string;
+    bg: string;
+    tag: string;
+    tagColor: string;
+}
+
+const CATEGORY_MAP: Record<string, CategoryStyle> = {
     behavior: { icon: 'psychology', color: 'text-orange-500 dark:text-orange-400', bg: 'bg-orange-50 dark:bg-orange-900/30', tag: '#Comportamental', tagColor: 'text-orange-600 dark:text-orange-400 bg-orange-50 dark:bg-orange-900/30' },
     health: { icon: 'medication_liquid', color: 'text-blue-500 dark:text-blue-400', bg: 'bg-blue-50 dark:bg-blue-900/30', tag: '#Saúde', tagColor: 'text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30' },
     education: { icon: 'school', color: 'text-purple-500 dark:text-purple-400', bg: 'bg-purple-50 dark:bg-purple-900/30', tag: '#Escolar', tagColor: 'text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-900/30' },
@@ -55,7 +64,7 @@ const CATEGORY_MAP: Record<string, any> = {
     incident: { icon: 'warning', color: 'text-red-500 dark:text-red-400', bg: 'bg-red-50 dark:bg-red-900/30', tag: '#Ocorrência', tagColor: 'text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/30' },
 };
 
-export function ActivityFeed({ logs }: { logs: any[] }) {
+export function ActivityFeed({ logs }: { logs: LogRecord[] }) {
     const [searchTerm, setSearchTerm] = useState('');
     const [currentPage, setCurrentPage] = useState(1);
     const itemsPerPage = 5;

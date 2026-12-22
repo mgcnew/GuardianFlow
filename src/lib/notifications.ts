@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import type { Metadata } from '../types/models';
 
 export type NotificationType = 'info' | 'success' | 'warning' | 'error' | 'event' | 'resident';
 
@@ -9,7 +10,7 @@ interface CreateNotificationParams {
     content: string;
     type: NotificationType;
     link?: string;
-    metadata?: any;
+    metadata?: Metadata;
 }
 
 export async function createNotification({

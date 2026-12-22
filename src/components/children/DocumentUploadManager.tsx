@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastContext';
+import { getErrorMessage } from '../../lib/errors';
 
 interface Document {
     id: string;
@@ -123,9 +124,9 @@ export function DocumentUploadManager({ childId, pendingFiles = [], onAddPending
 
             queryClient.invalidateQueries({ queryKey: ['child_documents', childId] });
             setSelectedType('other');
-        } catch (error: any) {
+        } catch (error) {
             console.error('Error uploading document:', error);
-            toast('Erro ao enviar documento: ' + error.message, 'error');
+            toast('Erro ao enviar documento: ' + getErrorMessage(error), 'error');
         } finally {
             setUploading(false);
         }
@@ -147,9 +148,9 @@ export function DocumentUploadManager({ childId, pendingFiles = [], onAddPending
 
             if (error) throw error;
             queryClient.invalidateQueries({ queryKey: ['child_documents', childId] });
-        } catch (error: any) {
+        } catch (error) {
             console.error('Error deleting document:', error);
-            toast('Erro ao excluir documento: ' + error.message, 'error');
+            toast('Erro ao excluir documento: ' + getErrorMessage(error), 'error');
         }
     };
 

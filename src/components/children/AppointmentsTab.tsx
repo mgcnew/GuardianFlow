@@ -5,6 +5,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastContext';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import type { ChildEntry } from '../../types/models';
 
 interface AppointmentsTabProps {
     childId: string;
@@ -57,7 +58,7 @@ export function AppointmentsTab({ childId }: AppointmentsTabProps) {
             setIsFormOpen(false);
             toast('Registro de assistência social salvo!', 'success');
         },
-        onError: (err: any) => toast('Erro: ' + err.message, 'error'),
+        onError: (err) => toast('Erro: ' + err.message, 'error'),
     });
 
     return (
@@ -149,7 +150,7 @@ export function AppointmentsTab({ childId }: AppointmentsTabProps) {
                 </div>
             ) : (
                 <div className="space-y-4">
-                    {entries?.map((entry: any) => (
+                    {entries?.map((entry: ChildEntry) => (
                         <div key={entry.id} className="rounded-2xl bg-white dark:bg-surface-dark p-6 ring-1 ring-border-light dark:ring-gray-800 shadow-sm hover:shadow-md transition-shadow">
                             <div className="flex justify-between items-start mb-4">
                                 <div className="flex items-center gap-3">

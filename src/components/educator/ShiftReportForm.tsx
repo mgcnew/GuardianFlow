@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
@@ -7,11 +7,39 @@ import clsx from 'clsx';
 import { useQueryClient, useMutation, useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { useOnChange } from '../../hooks/useOnChange';
 
 interface ShiftReportFormProps {
     isOpen: boolean;
     onClose: () => void;
     onSuccess: () => void;
+}
+
+function ToggleRow({ label, icon, active, onChange }: { label: string, icon: string, active: boolean, onChange: (v: boolean) => void }) {
+    return (
+        <button
+            type="button"
+            onClick={() => onChange(!active)}
+            className={clsx(
+                "flex items-center justify-between p-3 rounded-2xl border transition-all",
+                active ? "bg-primary/5 border-primary/30" : "bg-gray-50 dark:bg-gray-900 border-gray-100 dark:border-gray-800"
+            )}
+        >
+            <div className="flex items-center gap-2">
+                <span className={clsx("material-symbols-outlined text-xl", active ? "text-primary" : "text-text-secondary")}>{icon}</span>
+                <span className={clsx("text-[10px] font-black uppercase tracking-tight", active ? "text-primary" : "text-text-secondary")}>{label}</span>
+            </div>
+            <div className={clsx(
+                "w-8 h-4 rounded-full relative transition-colors",
+                active ? "bg-primary" : "bg-gray-300 dark:bg-gray-700"
+            )}>
+                <div className={clsx(
+                    "absolute top-0.5 size-3 bg-white rounded-full transition-transform shadow-sm",
+                    active ? "translate-x-4.5" : "translate-x-0.5"
+                )} />
+            </div>
+        </button>
+    );
 }
 
 export function ShiftReportForm({ isOpen, onClose, onSuccess }: ShiftReportFormProps) {
@@ -58,7 +86,7 @@ export function ShiftReportForm({ isOpen, onClose, onSuccess }: ShiftReportFormP
         );
     }, [childrenList, childSearch, formData.involvedChildrenIds]);
 
-    useEffect(() => {
+    useOnChange([isOpen], () => {
         if (!isOpen) {
             setFormData({
                 shift: 'morning', summary: '', staff_present: '',
@@ -72,7 +100,7 @@ export function ShiftReportForm({ isOpen, onClose, onSuccess }: ShiftReportFormP
             setIsSuccess(false);
             setActiveTab('write');
         }
-    }, [isOpen]);
+    });
 
     const shiftOptions = [
         { id: 'morning', label: 'Manhã', icon: 'wb_sunny' },
@@ -180,31 +208,6 @@ export function ShiftReportForm({ isOpen, onClose, onSuccess }: ShiftReportFormP
         }
     });
 
-    const ToggleRow = ({ label, icon, active, onChange }: { label: string, icon: string, active: boolean, onChange: (v: boolean) => void }) => (
-        <button
-            type="button"
-            onClick={() => onChange(!active)}
-            className={clsx(
-                "flex items-center justify-between p-3 rounded-2xl border transition-all",
-                active ? "bg-primary/5 border-primary/30" : "bg-gray-50 dark:bg-gray-900 border-gray-100 dark:border-gray-800"
-            )}
-        >
-            <div className="flex items-center gap-2">
-                <span className={clsx("material-symbols-outlined text-xl", active ? "text-primary" : "text-text-secondary")}>{icon}</span>
-                <span className={clsx("text-[10px] font-black uppercase tracking-tight", active ? "text-primary" : "text-text-secondary")}>{label}</span>
-            </div>
-            <div className={clsx(
-                "w-8 h-4 rounded-full relative transition-colors",
-                active ? "bg-primary" : "bg-gray-300 dark:bg-gray-700"
-            )}>
-                <div className={clsx(
-                    "absolute top-0.5 size-3 bg-white rounded-full transition-transform shadow-sm",
-                    active ? "translate-x-4.5" : "translate-x-0.5"
-                )} />
-            </div>
-        </button>
-    );
-
     if (!isOpen) return null;
 
     return createPortal(
@@ -254,7 +257,7 @@ export function ShiftReportForm({ isOpen, onClose, onSuccess }: ShiftReportFormP
                                     <div className="relative">
                                         <select
                                             value={formData.shift}
-                                            onChange={(e) => setFormData({ ...formData, shift: e.target.value as any })}
+                                            onChange={(e) => setFormData({ ...formData, shift: e.target.value as typeof formData.shift })}
                                             className="w-full h-12 pl-11 pr-4 bg-gray-50 dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-2xl outline-none focus:border-primary/30 font-bold text-sm appearance-none"
                                         >
                                             <option value="morning">Período da Manhã</option>

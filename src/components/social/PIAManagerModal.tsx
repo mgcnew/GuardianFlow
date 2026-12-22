@@ -1,9 +1,11 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import clsx from 'clsx';
+import { useOnChange } from '../../hooks/useOnChange';
+import type { PiaGoal } from '../../types/models';
 
 interface PIAManagerModalProps {
     isOpen: boolean;
@@ -31,7 +33,7 @@ export function PIAManagerModal({ isOpen, onClose, childId, childName }: PIAMana
         evolution_notes: '',
     });
 
-    const [goals, setGoals] = useState<any[]>([]);
+    const [goals, setGoals] = useState<PiaGoal[]>([]);
     const [newGoal, setNewGoal] = useState({ description: '', category: 'family', deadline: '' });
 
     // Fetch existing PIA data
@@ -63,7 +65,7 @@ export function PIAManagerModal({ isOpen, onClose, childId, childName }: PIAMana
         enabled: isOpen && !!childId,
     });
 
-    useEffect(() => {
+    useOnChange([piaData, piaGoals], () => {
         if (piaData) {
             setAssessment({
                 technical_opinion: piaData.technical_opinion || '',
@@ -74,7 +76,7 @@ export function PIAManagerModal({ isOpen, onClose, childId, childName }: PIAMana
         if (piaGoals) {
             setGoals(piaGoals);
         }
-    }, [piaData, piaGoals]);
+    });
 
     const saveAssessmentMutation = useMutation({
         mutationFn: async () => {

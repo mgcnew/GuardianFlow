@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { supabase } from '../../lib/supabase';
 import clsx from 'clsx';
+import type { Child } from '../../types/models';
 
 interface ChildDetailsModalProps {
     isOpen: boolean;
@@ -10,32 +11,32 @@ interface ChildDetailsModalProps {
 }
 
 export function ChildDetailsModal({ isOpen, onClose, childId }: ChildDetailsModalProps) {
-    const [child, setChild] = useState<any>(null);
+    const [child, setChild] = useState<Child | null>(null);
     const [loading, setLoading] = useState(false);
 
     useEffect(() => {
-        if (isOpen && childId) {
-            fetchChildDetails();
-        }
+        if (!isOpen || !childId) return;
+
+        const fetchChildDetails = async () => {
+            setLoading(true);
+            try {
+                const { data, error } = await supabase
+                    .from('children')
+                    .select('*')
+                    .eq('id', childId)
+                    .single();
+
+                if (error) throw error;
+                setChild(data);
+            } catch (error) {
+                console.error('Erro ao buscar detalhes:', error);
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        fetchChildDetails();
     }, [isOpen, childId]);
-
-    const fetchChildDetails = async () => {
-        setLoading(true);
-        try {
-            const { data, error } = await supabase
-                .from('children')
-                .select('*')
-                .eq('id', childId)
-                .single();
-
-            if (error) throw error;
-            setChild(data);
-        } catch (error) {
-            console.error('Erro ao buscar detalhes:', error);
-        } finally {
-            setLoading(false);
-        }
-    };
 
     if (!isOpen) return null;
 

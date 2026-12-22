@@ -2,13 +2,14 @@ import { useState, useEffect } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import clsx from 'clsx';
+import type { Metadata } from '../../types/models';
 
 interface LogEntry {
     id: string;
     action: string;
     entity_type: string;
     entity_id: string;
-    details: any;
+    details: Metadata | null;
     created_at: string;
     user: {
         id: string;
@@ -16,6 +17,9 @@ interface LogEntry {
         email: string;
     };
 }
+
+/** Linha retornada pela consulta: `user` vem nulo quando o perfil foi removido. */
+type LogRow = Omit<LogEntry, 'user'> & { user: LogEntry['user'] | null };
 
 export function ActivityLogs() {
     const { profile } = useAuth();
@@ -37,15 +41,15 @@ export function ActivityLogs() {
                 `)
                 .eq('organization_id', profile.organization_id)
                 .order('created_at', { ascending: false })
-                .limit(100);
+                .limit(100)
+                .overrideTypes<LogRow[], { merge: false }>();
 
             if (data && !error) {
                 // Supabase joint types can be arrays sometimes, but typically it returns a single object if 1:1.
-                // Cast to any and map if necessary.
-                const formattedLogs = data.map((item: any) => ({
+                const formattedLogs: LogEntry[] = data.map(item => ({
                     ...item,
-                    user: item.user || { full_name: 'Usuário Desconhecido', email: '' }
-                })) as LogEntry[];
+                    user: item.user || { id: '', full_name: 'Usuário Desconhecido', email: '' }
+                }));
                 setLogs(formattedLogs);
             }
             setLoading(false);

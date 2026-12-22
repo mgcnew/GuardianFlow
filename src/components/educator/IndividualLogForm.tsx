@@ -6,6 +6,8 @@ import { useAuth } from '../../contexts/AuthContext';
 import { createNotification } from '../../lib/notifications';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useLogger } from '../../hooks/useLogger';
+import { useOnChange } from '../../hooks/useOnChange';
+import type { Child } from '../../types/models';
 
 interface IndividualLogFormProps {
     isOpen: boolean;
@@ -46,9 +48,9 @@ export function IndividualLogForm({ isOpen, onClose, onSuccess }: IndividualLogF
     const { user, profile } = useAuth();
     const { logAction } = useLogger();
     const queryClient = useQueryClient();
-    const [residents, setResidents] = useState<any[]>([]);
+    const [residents, setResidents] = useState<Child[]>([]);
     const [searchQuery, setSearchQuery] = useState('');
-    const [selectedResident, setSelectedResident] = useState<any | null>(null);
+    const [selectedResident, setSelectedResident] = useState<Child | null>(null);
     const [selectedCategory, setSelectedCategory] = useState(categories[0].id);
     const [selectedMood, setSelectedMood] = useState('neutral');
     const [severity, setSeverity] = useState('low');
@@ -56,14 +58,17 @@ export function IndividualLogForm({ isOpen, onClose, onSuccess }: IndividualLogF
     const [isGenerating, setIsGenerating] = useState(false);
     const [isSuccess, setIsSuccess] = useState(false);
 
-    useEffect(() => {
+    useOnChange([isOpen], () => {
         if (!isOpen) {
             setSearchQuery('');
             setSelectedResident(null);
             setDescription('');
             setIsSuccess(false);
-            return;
         }
+    });
+
+    useEffect(() => {
+        if (!isOpen) return;
 
         async function loadResidents() {
             const { data } = await supabase.from('children').select('*').order('full_name');

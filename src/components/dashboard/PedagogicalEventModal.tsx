@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../../lib/supabase';
@@ -7,12 +7,14 @@ import { useToast } from '../../contexts/ToastContext';
 import { format } from 'date-fns';
 import clsx from 'clsx';
 import { createNotification } from '../../lib/notifications';
+import { useOnChange } from '../../hooks/useOnChange';
+import type { CalendarEvent, CalendarEventPayload } from '../../types/models';
 
 interface PedagogicalEventModalProps {
     isOpen: boolean;
     onClose: () => void;
     selectedDate?: Date;
-    eventToEdit?: any;
+    eventToEdit?: CalendarEvent | null;
     initialType?: string;
 }
 
@@ -134,7 +136,7 @@ export function PedagogicalEventModal({ isOpen, onClose, selectedDate, eventToEd
 
     const selectedEventType = PEDAGOGICAL_EVENT_TYPES.find(t => t.id === formData.type) || PEDAGOGICAL_EVENT_TYPES[0];
 
-    useEffect(() => {
+    useOnChange([eventToEdit, selectedDate, isOpen, children, initialType], () => {
         if (!isOpen) {
             setIsSuccess(false);
             setStep(1);
@@ -209,14 +211,14 @@ export function PedagogicalEventModal({ isOpen, onClose, selectedDate, eventToEd
             });
             setChildSearch('');
         }
-    }, [eventToEdit, selectedDate, isOpen, children, initialType]);
+    });
 
     const mutation = useMutation({
         mutationFn: async (data: typeof formData) => {
             const startDateTime = new Date(`${data.start_date}T${data.start_time}`);
             const endDateTime = new Date(`${data.end_date}T${data.end_time}`);
 
-            const eventData: any = {
+            const eventData: CalendarEventPayload = {
                 title: data.title,
                 description: data.description || null,
                 start_time: startDateTime.toISOString(),
@@ -287,9 +289,9 @@ ${data.outcome_details.notes || 'Nenhuma observação adicional.'}
             await queryClient.invalidateQueries({ queryKey: ['pedagogical-calendar-events'] });
             await queryClient.invalidateQueries({ queryKey: ['pedagogueDashboard'] });
 
-            if (!eventToEdit) {
+            if (!eventToEdit && profile?.organization_id) {
                 await createNotification({
-                    organization_id: profile?.organization_id!,
+                    organization_id: profile.organization_id,
                     title: 'Nova Atividade Pedagógica',
                     content: `${variables.title} agendada para ${variables.start_date}`,
                     type: 'event',
@@ -302,7 +304,7 @@ ${data.outcome_details.notes || 'Nenhuma observação adicional.'}
                 onClose();
             }, 1000);
         },
-        onError: (error: any) => {
+        onError: (error) => {
             console.error('Error saving pedagogical event:', error);
             toast('Erro ao salvar atividade: ' + (error.message || 'Tente novamente'), 'error');
         }

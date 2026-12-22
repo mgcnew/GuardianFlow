@@ -1,15 +1,17 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { useQueryClient, useMutation } from '@tanstack/react-query';
 import clsx from 'clsx';
+import { useOnChange } from '../../hooks/useOnChange';
+import type { ChildSummary } from '../../types/models';
 
 interface ExtracurricularModalProps {
     isOpen: boolean;
     onClose: () => void;
     initialChildId?: string;
-    childrenList: any[];
+    childrenList: ChildSummary[];
 }
 
 export function ExtracurricularModal({ isOpen, onClose, initialChildId, childrenList }: ExtracurricularModalProps) {
@@ -29,7 +31,7 @@ export function ExtracurricularModal({ isOpen, onClose, initialChildId, children
         notes: ''
     });
 
-    useEffect(() => {
+    useOnChange([isOpen, initialChildId, childrenList], () => {
         if (!isOpen) {
             setIsSuccess(false);
             return;
@@ -38,14 +40,14 @@ export function ExtracurricularModal({ isOpen, onClose, initialChildId, children
         const child = childrenList.find(c => c.id === (initialChildId || form.child_id));
         if (child) setChildSearch(child.full_name);
         else setChildSearch('');
-    }, [isOpen, initialChildId, childrenList]);
+    });
 
     const filteredChildren = useMemo(() => {
         return childrenList.filter(c => c.full_name.toLowerCase().includes(childSearch.toLowerCase()));
     }, [childrenList, childSearch]);
 
     const saveMutation = useMutation({
-        mutationFn: async (data: any) => {
+        mutationFn: async (data: typeof form) => {
             if (!profile?.organization_id) throw new Error('Unauthorized');
 
             const { error } = await supabase
@@ -157,7 +159,7 @@ export function ExtracurricularModal({ isOpen, onClose, initialChildId, children
                             {categories.map(cat => (
                                 <button
                                     key={cat.id}
-                                    onClick={() => setForm({ ...form, category: cat.id as any })}
+                                    onClick={() => setForm({ ...form, category: cat.id as typeof form.category })}
                                     className={clsx(
                                         "flex flex-col items-center justify-center p-2 rounded-xl border transition-all gap-1 group",
                                         form.category === cat.id

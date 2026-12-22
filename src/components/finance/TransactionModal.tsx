@@ -6,15 +6,15 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useLogger } from '../../hooks/useLogger';
 import { useToast } from '../../contexts/ToastContext';
 import clsx from 'clsx';
+import type { FinancialTransaction } from '../../types/models';
 
 interface TransactionModalProps {
-    isOpen: boolean;
     onClose: () => void;
-    transaction?: any; // If editing
+    transaction?: FinancialTransaction | null; // If editing
     type?: 'income' | 'expense'; // Initial type context
 }
 
-export function TransactionModal({ isOpen, onClose, transaction, type = 'expense' }: TransactionModalProps) {
+export function TransactionModal({ onClose, transaction, type = 'expense' }: TransactionModalProps) {
     const { profile } = useAuth();
     const { logAction } = useLogger();
     const { toast } = useToast();
@@ -30,8 +30,6 @@ export function TransactionModal({ isOpen, onClose, transaction, type = 'expense
         status: transaction?.status || 'paid',
         payment_method: transaction?.payment_method || 'PIX',
     });
-
-    if (!isOpen) return null;
 
     const isIncome = formData.type === 'income';
 
@@ -53,7 +51,8 @@ export function TransactionModal({ isOpen, onClose, transaction, type = 'expense
             };
 
             if (transaction?.id) {
-                await supabase.from('financial_transactions').update(payload).eq('id', transaction.id);
+                const { error } = await supabase.from('financial_transactions').update(payload).eq('id', transaction.id);
+                if (error) throw error;
                 logAction('UPDATE', 'financial_transaction', transaction.id, {
                     description: formData.description,
                     amount: payload.amount,
@@ -61,7 +60,8 @@ export function TransactionModal({ isOpen, onClose, transaction, type = 'expense
                 });
             } else {
                 const { data, error } = await supabase.from('financial_transactions').insert([payload]).select().single();
-                if (!error && data) {
+                if (error) throw error;
+                if (data) {
                     logAction('CREATE', 'financial_transaction', data.id, {
                         description: formData.description,
                         amount: payload.amount,

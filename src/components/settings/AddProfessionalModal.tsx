@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { type Role } from '../../contexts/AuthContext';
+import { getErrorMessage } from '../../lib/errors';
 
 interface AddProfessionalModalProps {
     isOpen: boolean;
@@ -69,9 +70,9 @@ export function AddProfessionalModal({ isOpen, onClose, onSuccess }: AddProfessi
 
             onSuccess();
             onClose();
-        } catch (err: any) {
+        } catch (err) {
             console.error('Error sending invite:', err);
-            setError(err.message || 'Erro ao enviar convite');
+            setError(getErrorMessage(err) || 'Erro ao enviar convite');
         } finally {
             setLoading(false);
         }

@@ -1,9 +1,10 @@
 import React, { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { ThemeProvider } from './contexts/ThemeContext';
-import { AuthProvider, useAuth } from './contexts/AuthContext';
-import { ToastProvider } from './contexts/ToastContext';
+import { ThemeProvider } from './contexts/ThemeProvider';
+import { AuthProvider } from './contexts/AuthProvider';
+import { useAuth } from './contexts/AuthContext';
+import { ToastProvider } from './contexts/ToastProvider';
 import { LoadingScreen } from './components/shared/LoadingScreen';
 import { AdminProtectedRoute } from './components/shared/AdminProtectedRoute';
 import { TrialExpiredScreen } from './components/shared/TrialExpiredScreen';

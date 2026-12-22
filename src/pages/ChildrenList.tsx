@@ -9,25 +9,10 @@ import { ChildDetailsModal } from '../components/children/ChildDetailsModal';
 import { StatCard } from '../components/dashboard/StatCard';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
+import type { Child } from '../types/models';
+import { calculateAge } from '../lib/age';
 
-interface Child {
-    id: string;
-    organization_id: string;
-    full_name: string;
-    date_of_birth: string | null;
-    admission_date: string | null;
-    status: 'active' | 'pending' | 'urgent';
-    unit: string | null;
-    legal_status: string | null;
-    photo_url: string | null;
-    created_at: string;
-    mother_name?: string | null;
-    father_name?: string | null;
-    judicial_process?: string | null;
-    nis?: string | null;
-    cpf?: string | null;
-    rg?: string | null;
-}
+const getAge = (dateOfBirth?: string | null) => dateOfBirth ? calculateAge(dateOfBirth) : 0;
 
 export function ChildrenList() {
     const { canAccess } = useAuth();
@@ -60,22 +45,14 @@ export function ChildrenList() {
         staleTime: 1000 * 60 * 5,
     });
 
-    const calculateAge = (dob: string | null) => {
-        if (!dob) return 0;
-        const birthDate = new Date(dob);
-        const ageDifMs = Date.now() - birthDate.getTime();
-        const ageDate = new Date(ageDifMs);
-        return Math.abs(ageDate.getUTCFullYear() - 1970);
-    };
-
-    const calculateTimeInCareDays = (admissionDate: string | null) => {
+    const calculateTimeInCareDays = (admissionDate?: string | null) => {
         if (!admissionDate) return 0;
         const start = new Date(admissionDate);
         const now = new Date();
         return Math.ceil(Math.abs(now.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
     };
 
-    const formatTimeInCare = (admissionDate: string | null) => {
+    const formatTimeInCare = (admissionDate?: string | null) => {
         const diffDays = calculateTimeInCareDays(admissionDate);
         if (diffDays === 0) return 'Recente';
         if (diffDays < 30) return `${diffDays} dias`;
@@ -98,7 +75,7 @@ export function ChildrenList() {
         })
         .sort((a, b) => {
             if (sortBy === 'name') return a.full_name.localeCompare(b.full_name);
-            if (sortBy === 'age') return calculateAge(b.date_of_birth) - calculateAge(a.date_of_birth);
+            if (sortBy === 'age') return getAge(b.date_of_birth) - getAge(a.date_of_birth);
             if (sortBy === 'time') return calculateTimeInCareDays(b.admission_date) - calculateTimeInCareDays(a.admission_date);
             return 0;
         });
@@ -222,7 +199,7 @@ export function ChildrenList() {
                     ].map((tab) => (
                         <button
                             key={tab.id}
-                            onClick={() => { setActiveTab(tab.id as any); setCurrentPage(1); }}
+                            onClick={() => { setActiveTab(tab.id as typeof activeTab); setCurrentPage(1); }}
                             className={clsx(
                                 "px-4 py-2 rounded-[12px] text-[10px] font-black uppercase tracking-wider whitespace-nowrap transition-all",
                                 activeTab === tab.id
@@ -239,7 +216,7 @@ export function ChildrenList() {
                     <span className="material-symbols-outlined text-slate-400 text-[18px]">sort</span>
                     <select
                         value={sortBy}
-                        onChange={(e) => { setSortBy(e.target.value as any); setCurrentPage(1); }}
+                        onChange={(e) => { setSortBy(e.target.value as typeof sortBy); setCurrentPage(1); }}
                         className="bg-transparent border-none text-[10px] font-black uppercase tracking-widest text-slate-700 dark:text-white focus:ring-0 outline-none p-0 cursor-pointer"
                     >
                         <option value="name">A-Z</option>
@@ -272,9 +249,9 @@ export function ChildrenList() {
                                     id={child.id}
                                     name={child.full_name}
                                     image={child.photo_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(child.full_name)}&background=random&color=fff`}
-                                    status={child.status as any}
+                                    status={child.status ?? 'active'}
                                     unit={child.unit || 'Acolhimento'}
-                                    age={calculateAge(child.date_of_birth)}
+                                    age={getAge(child.date_of_birth)}
                                     timeInCare={formatTimeInCare(child.admission_date)}
                                     legalStatus={child.legal_status || 'A definir'}
                                     lastUpdate="Registrado"

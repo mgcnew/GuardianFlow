@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
+import type { Metadata } from '../types/models';
 
 export interface Notification {
     id: string;
@@ -12,7 +13,7 @@ export interface Notification {
     link: string | null;
     is_read: boolean;
     created_at: string;
-    metadata: any;
+    metadata: Metadata | null;
 }
 
 export function useNotifications() {
