@@ -22,6 +22,7 @@ export default {
       fontFamily: {
         "display": ["Manrope", "sans-serif"],
         "body": ["Manrope", "sans-serif"],
+        "heading": ["'Baloo 2'", "Manrope", "sans-serif"],
       },
       borderRadius: {
         "sm": "0.125rem",
